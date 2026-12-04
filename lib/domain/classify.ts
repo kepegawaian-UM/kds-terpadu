@@ -691,6 +691,69 @@ function cariProdiDenganKanonikJenjang(sisa: string, master: MasterCache): UnitA
 }
 
 /**
+ * Nama prodi pascasarjana di master -> jenjang yang dicakup + nama dasarnya. Master bercampur gaya: "<Nama> Program Magister [dan Program Doktor]",
+ * "<Nama> Program Doktor", dan "S2/S3 <Nama>" (PRD-099 gabungan khusus). Teks sumber sejak Nov 2026 menulis "S2/S3 <Nama>" untuk SEMUA prodi pasca
+ * ("Program Studi S2 - Fisika"), jadi pencocokan harus lewat jenjang + nama dasar, bukan nama persis. Null bila bukan prodi pascasarjana.
+ */
+function infoProdiPasca(nama: string): { jenjang: Set<"S2" | "S3">; dasar: string } | null {
+  const n = samakanEjaan(normalize(nama));
+  if (n === samakanEjaan(normalize(PRODI_PENDIDIKAN_NON_FORMAL))) return { jenjang: new Set<"S2" | "S3">(["S2", "S3"]), dasar: "pendidikan non formal" };
+  const akhiran: Array<[string, Array<"S2" | "S3">]> = [
+    [" program magister dan program doktor", ["S2", "S3"]],
+    [" program magister", ["S2"]],
+    [" program doktor", ["S3"]],
+  ];
+  for (const [a, j] of akhiran) if (n.endsWith(a)) return { jenjang: new Set(j), dasar: n.slice(0, -a.length) };
+  if (n.startsWith("s2 ")) return { jenjang: new Set<"S2" | "S3">(["S2"]), dasar: n.slice(3) };
+  if (n.startsWith("s3 ")) return { jenjang: new Set<"S2" | "S3">(["S3"]), dasar: n.slice(3) };
+  return null;
+}
+
+/**
+ * Sisa teks bergaya "s2 <nama> [fakultas ...]" / "s3 <nama> [...]" dicocokkan ke prodi pasca master lewat jenjang + nama dasar (awalan kata utuh;
+ * nama dasar PALING PANJANG menang supaya "Pendidikan Bahasa Indonesia Bagi Penutur Asing" tidak tertukar dengan "Pendidikan Bahasa Indonesia").
+ */
+function cariProdiPascaGayaJenjang(sisa: string, master: MasterCache): UnitAtauProdi | undefined {
+  const m = /^(s2|s3)\s+(.+)$/.exec(sisa);
+  if (!m) return undefined;
+  const jenjang = m[1].toUpperCase() as "S2" | "S3";
+  const sisaDasar = m[2];
+  let terbaik: { kode: string; panjang: number } | undefined;
+  for (const p of master.programStudi) {
+    const info = infoProdiPasca(p.nama);
+    if (!info || !info.jenjang.has(jenjang)) continue;
+    if (sisaDasar !== info.dasar && !sisaDasar.startsWith(`${info.dasar} `) && !sisaDasar.startsWith(`${info.dasar},`)) continue;
+    if (!terbaik || info.dasar.length > terbaik.panjang) terbaik = { kode: p.kode, panjang: info.dasar.length };
+  }
+  return terbaik ? { prodi: { kode: terbaik.kode } } : undefined;
+}
+
+/**
+ * Role "Ketua Program Studi" yang teks jabatannya tidak memuat nama prodi lengkap ("... S2 Pendidikan Bisnis Fakultas ..." vs master "S2 Pendidikan Bisnis dan
+ * Manajemen") dicocokkan lewat kolom "Unit Kerja Jabatan Tambahan" bergaya "Program Studi S2 - <Nama>" (disamakan ke "s2 <nama>"). Hanya untuk role itu.
+ */
+function cariProdiDariKolomPasca(unitKolomRaw: string | undefined, master: MasterCache): UnitAtauProdi | undefined {
+  const kolom = samakanEjaan(normalize(unitKolomRaw ?? ""));
+  const pasca = kolom.replace(/^program studi (s2|s3)\s*-?\s*/, "$1 ");
+  if (pasca === kolom) return undefined;
+  return cariUnitAtauProdi(pasca, master) ?? cariProdiPascaGayaJenjang(pasca, master);
+}
+
+/**
+ * Kolom "Unit Kerja Jabatan Tambahan" kadang menyebut prodi pasca ("Program Studi S2 - Pendidikan Matematika") yang BERBEDA dari yang tertulis di teks
+ * jabatan ("Ketua Program Studi S2 Matematika"). Bila prodi hasil pencocokan tidak sama dengan yang disebut kolom itu, jangan ditebak: minta keputusan.
+ */
+function prodiBertentanganDenganKolomUnit(prodiKode: string, unitKolomRaw: string | undefined, master: MasterCache): string | null {
+  const kolom = samakanEjaan(normalize(unitKolomRaw ?? ""));
+  const m = /^program studi (s2|s3)\s*-?\s*(.+)$/.exec(kolom);
+  if (!m) return null;
+  const prodi = master.programStudi.find((p) => p.kode === prodiKode);
+  const info = prodi ? infoProdiPasca(prodi.nama) : null;
+  if (!prodi || !info || info.dasar === m[2]) return null;
+  return `"${prodi.nama}" (dari teks jabatan) tidak sama dengan "${unitKolomRaw}" (kolom Unit Kerja Jabatan Tambahan)`;
+}
+
+/**
  * Menyamakan variasi ejaan antara teks sumber dan nama master ke 1 bentuk. Diterapkan ke KEDUA
  * sisi (teks sumber DAN nama unit/prodi master, lihat cariUnitAtauProdi) - kalau cuma ke teks
  * sumber, nama master yang ejaannya beda jadi tidak ketemu: unit "Departemen Pendidikan IPA"
@@ -714,6 +777,8 @@ function samakanEjaan(n: string): string {
       // Master tulis "Departemen Bimbingan Konseling" (tanpa "dan"), sumber sering tulis lengkap
       // "Bimbingan dan Konseling" - disamakan di sini.
       .replace(/\bbimbingan dan konseling\b/g, "bimbingan konseling")
+      // "Nonformal" (sumber, dan prodi PJJ master) vs "Non Formal" (PRD-099): disamakan ke dua kata.
+      .replace(/\bnonformal\b/g, "non formal")
       // Prodi "Pendidikan Luar Sekolah" sudah direbrand nasional jadi "Pendidikan Non Formal" -
       // nama Departemen-nya di UM tetap pakai nama lama, tapi nama Prodi di master sudah pakai
       // nama baru (PRD-099), jadi disamakan di sini supaya tetap ketemu.
@@ -738,7 +803,8 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export function pisahJabatanTambahanRaw(
   raw: string,
-  master: MasterCache
+  master: MasterCache,
+  unitKolomRaw?: string
 ): {
   roleRaw: string;
   unit?: { kode: string };
@@ -806,7 +872,9 @@ export function pisahJabatanTambahanRaw(
       cariUnitAtauProdiDenganKataKategoriRole(role.namaRole, sisa, master) ??
       cariUnitAtauProdiDenganAliasPeran(role.namaRole, sisa, master) ??
       cariProdiDenganKanonikJenjang(sisa, master) ??
-      cariUnitAtauProdiDenganPadaSuffix(sisa, master);
+      cariProdiPascaGayaJenjang(sisa, master) ??
+      cariUnitAtauProdiDenganPadaSuffix(sisa, master) ??
+      (role.namaRole === "Ketua Program Studi" ? cariProdiDariKolomPasca(unitKolomRaw, master) : undefined);
     if (match && "unit" in match) return { roleRaw: role.namaRole, unit: match.unit, sisaKosong: false, status };
     if (match && "prodi" in match) return { roleRaw: role.namaRole, prodi: match.prodi, sisaKosong: false, status };
   }
@@ -952,14 +1020,18 @@ export function resolveJabatanTambahan(
       const bagian = potongPerPemisah(teks, pemisah);
       const terurai = bagian.map((b) => uraiSatuJabatanTambahan(b, master));
       if (terurai.every((t): t is SatuJabatanTambahanTerurai => t !== null)) {
-        return {
-          slots: terurai.map((p) => ({
-            jabatanTambahanRoleKode: p.role.kode,
-            unitAsalKode: p.unit?.kode ?? null,
-            programStudiKode: p.prodi?.kode ?? null,
-            statusPengangkatan: p.status,
-          })),
-        };
+        const semuaSlot = terurai.map((p) => ({
+          jabatanTambahanRoleKode: p.role.kode,
+          unitAsalKode: p.unit?.kode ?? null,
+          programStudiKode: p.prodi?.kode ?? null,
+          statusPengangkatan: p.status,
+        }));
+        // Dua bagian yang jatuh ke role + unit/prodi yang SAMA (mis. "Ketua Program Studi S3 X merangkap Ketua Program Studi S2 X" pada prodi gabungan
+        // Magister dan Doktor) adalah satu jabatan: satu slot saja, status pengangkatan bagian pertama dipakai.
+        const unik = semuaSlot.filter(
+          (sl, i) => semuaSlot.findIndex((x) => x.jabatanTambahanRoleKode === sl.jabatanTambahanRoleKode && x.unitAsalKode === sl.unitAsalKode && x.programStudiKode === sl.programStudiKode) === i,
+        );
+        return { slots: unik };
       }
       return {
         issue: {
@@ -978,13 +1050,24 @@ export function resolveJabatanTambahan(
     }
   }
 
-  const { roleRaw, unit, prodi, sisaKosong, status } = pisahJabatanTambahanRaw(row.jabatanTambahanRaw, master);
+  const { roleRaw, unit, prodi, sisaKosong, status } = pisahJabatanTambahanRaw(row.jabatanTambahanRaw, master, row.unitKerjaJabatanTambahanRaw);
   const role = exactMatch(master.jabatanTambahanRole, (r) => r.namaRole, roleRaw);
 
   // Target unit/prodi cuma wajib kalau teks mentahnya memang MENYISAKAN sesuatu setelah nama
   // role (mis. "Ketua Program Studi <nama prodi>") - kalau raw persis nama role tanpa sisa apa
   // pun (mis. "Rektor", "Ketua Senat"), itu memang jabatan level Universitas yang tidak
   // punya/butuh target, bukan kegagalan pencarian.
+  if (role && prodi) {
+    const bentrok = prodiBertentanganDenganKolomUnit(prodi.kode, row.unitKerjaJabatanTambahanRaw, master);
+    if (bentrok) {
+      return {
+        issue: {
+          alasan: "JabatanTambahanTidakDikenali",
+          detail: `Jabatan Tambahan mentah "${row.jabatanTambahanRaw}": prodi ${bentrok}. Perlu keputusan manual prodi mana yang benar.`,
+        },
+      };
+    }
+  }
   if (role && (sisaKosong || unit || prodi)) {
     return {
       slots: [
