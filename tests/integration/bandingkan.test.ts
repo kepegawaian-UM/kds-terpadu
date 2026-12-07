@@ -88,6 +88,18 @@ describe.skipIf(!ada)("Bandingkan Batch", () => {
     }
   });
 
+  it("Akademisi Luar tidak ikut sama sekali: orang baru/hilang berjenis AKL tidak muncul, jenis lain tetap", async () => {
+    const { a, b } = await duaBulan();
+    const barisB = await prisma.nominatifBulanan.findMany({ where: { uploadBatchId: b }, take: 2, orderBy: { pegawaiNip: "asc" } });
+    const [jadiAkl, tetap] = barisB;
+    // jadiAkl: hanya ada di B dan berjenis AKL -> harus tak terlihat; tetap: hanya ada di B, bukan AKL -> orang baru
+    for (const n of [jadiAkl, tetap]) await prisma.nominatifBulanan.deleteMany({ where: { pegawaiNip: n.pegawaiNip, uploadBatchId: a } });
+    await prisma.nominatifBulanan.update({ where: { id: jadiAkl.id }, data: { jenisPegawaiKode: "AKL" } });
+    const hasil = await hitungPerbandinganBatch(prisma, a, b);
+    expect(hasil?.orangBaru.map((p) => p.nip)).toEqual([tetap.pegawaiNip]);
+    expect(hasil?.orangHilang).toEqual([]);
+  });
+
   it("snapshot identik: tidak ada selisih, label bulan benar; batch yang tidak ada atau tanpa periode menghasilkan null", async () => {
     const { a, b } = await duaBulan();
     expect(await nipBatch(a)).toEqual(await nipBatch(b));

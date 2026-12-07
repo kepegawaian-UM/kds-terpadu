@@ -10,6 +10,9 @@ import { isNipPlaceholderTidakStabil, JENIS_FIELD_IDENTITAS_EKSTERNAL, kunciIden
 import { loadKamusMap } from "@/lib/domain/masterCache";
 import { namaBulan } from "@/lib/laporan/periode";
 
+/** Akademisi Luar UM di luar cakupan analisis tim (keputusan pengguna 7 Des 2026): tidak ikut Bandingkan Batch sama sekali. */
+export const JENIS_DILUAR_CAKUPAN = "AKL";
+
 export type AnomaliTampil = AnomaliNip & { sudahTercatat: boolean; polaPlaceholder: boolean };
 
 export type HasilPerbandinganBatch = {
@@ -39,8 +42,8 @@ export async function hitungPerbandinganBatch(prisma: PrismaClient, batchAId: nu
 
   const [pegawaiA, pegawaiB, kamus] = await Promise.all([
     // Snapshot = SEMUA baris bulan itu (bukan hanya baris batch yang dipilih): koreksi manual/salinan sebagian membuat satu bulan terdiri dari beberapa batch.
-    prisma.nominatifBulanan.findMany({ where: { bulan: batchA.bulan, tahun: batchA.tahun }, select }),
-    prisma.nominatifBulanan.findMany({ where: { bulan: batchB.bulan, tahun: batchB.tahun }, select }),
+    prisma.nominatifBulanan.findMany({ where: { bulan: batchA.bulan, tahun: batchA.tahun, jenisPegawaiKode: { not: JENIS_DILUAR_CAKUPAN } }, select }),
+    prisma.nominatifBulanan.findMany({ where: { bulan: batchB.bulan, tahun: batchB.tahun, jenisPegawaiKode: { not: JENIS_DILUAR_CAKUPAN } }, select }),
     loadKamusMap(prisma),
   ]);
   const hasil = bandingkanDaftarPegawai(pegawaiA.map(keRingkas), pegawaiB.map(keRingkas));

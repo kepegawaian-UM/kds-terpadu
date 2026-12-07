@@ -4,6 +4,7 @@
  */
 import type { PrismaClient } from "@prisma/client";
 
+import { JENIS_DILUAR_CAKUPAN } from "@/lib/standarisasi/bandingkan";
 import { bandingkanPerubahanData, type PerubahanPegawai, type SnapshotLengkap } from "@/lib/domain/perubahanData";
 
 const tanggal = (d: Date) => d.toISOString().slice(0, 10);
@@ -13,7 +14,7 @@ export async function muatSnapshotLengkap(prisma: PrismaClient, batchId: number)
   const batch = await prisma.uploadBatch.findUnique({ where: { id: batchId }, select: { bulan: true, tahun: true } });
   if (!batch || batch.bulan === null || batch.tahun === null) return [];
   const baris = await prisma.nominatifBulanan.findMany({
-    where: { bulan: batch.bulan, tahun: batch.tahun },
+    where: { bulan: batch.bulan, tahun: batch.tahun, jenisPegawaiKode: { not: JENIS_DILUAR_CAKUPAN } },
     include: {
       jenisPegawai: { select: { nama: true } },
       statusKepegawaian: { select: { nama: true } },

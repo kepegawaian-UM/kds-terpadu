@@ -1,7 +1,7 @@
 import { BandingkanTabs } from "@/components/standarisasi/BandingkanTabs";
 import { prisma } from "@/lib/db";
 import { namaBulan } from "@/lib/laporan/periode";
-import { hitungPerbandinganBatch } from "@/lib/standarisasi/bandingkan";
+import { hitungPerbandinganBatch, JENIS_DILUAR_CAKUPAN } from "@/lib/standarisasi/bandingkan";
 import { hitungPerubahanData } from "@/lib/standarisasi/perubahanData";
 import { JENIS_BATCH_SNAPSHOT } from "@/lib/standarisasi/proses";
 
@@ -20,7 +20,7 @@ export default async function BandingkanPage({ searchParams }: { searchParams: P
     select: { id: true, bulan: true, tahun: true, jumlahBarisTotal: true, jenis: true },
   });
   // Satu pilihan per bulan (batch terbesar mewakili); perbandingan memakai seluruh baris bulan itu, dan jumlah baris yang ditampilkan adalah jumlah sebenarnya.
-  const hitungBulan = await prisma.nominatifBulanan.groupBy({ by: ["bulan", "tahun"], _count: { _all: true } });
+  const hitungBulan = await prisma.nominatifBulanan.groupBy({ by: ["bulan", "tahun"], where: { jenisPegawaiKode: { not: JENIS_DILUAR_CAKUPAN } }, _count: { _all: true } });
   const jumlahBulan = new Map(hitungBulan.map((h) => [`${h.tahun}-${h.bulan}`, h._count._all]));
   const sudahAda = new Set<string>();
   const daftar = semuaBatch
