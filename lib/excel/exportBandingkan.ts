@@ -107,16 +107,17 @@ export async function generateBandingkanExport(hasil: HasilPerbandinganBatch, pe
         { header: `Dari (${hasil.labelA})`, key: "dari", width: 44 },
         { header: `Ke (${hasil.labelB})`, key: "ke", width: 44 },
         { header: "Perlu dicek", key: "cek", width: 14 },
+        { header: "Digantikan oleh (nama dan NIP)", key: "pengganti", width: 50 },
       ];
       ws.getRow(1).font = { bold: true };
       ws.getColumn(1).numFmt = "@";
       for (const p of perubahan) {
         for (const x of p.perubahan.filter((y) => y.bidang === bidang)) {
-          ws.addRow({ nip: p.nip, nama: p.nama, jenisPegawai: p.jenisPegawai, unitInduk: p.unitInduk, unit: p.unit, jenis: x.jenis, dari: x.dari, ke: x.ke, cek: x.mundur ? "Ya (turun)" : "" });
+          ws.addRow({ nip: p.nip, nama: p.nama, jenisPegawai: p.jenisPegawai, unitInduk: p.unitInduk, unit: p.unit, jenis: x.jenis, dari: x.dari, ke: x.ke, cek: x.mundur ? "Ya (turun)" : "", pengganti: x.pengganti ?? "" });
         }
       }
       ws.views = [{ state: "frozen", ySplit: 1 }];
-      ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 9 } };
+      ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 10 } };
     }
   }
 

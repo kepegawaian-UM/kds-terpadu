@@ -120,6 +120,26 @@ describe("bandingkanPerubahanData", () => {
   });
 });
 
+describe("pengganti jabatan tambahan", () => {
+  it("jabatan yang dilepas menampilkan nama dan NIP pemegang baru (peran + prodi sama, termasuk pegawai baru); tanpa pengganti tidak ada keterangan", () => {
+    const a = [dasar({ nip: "1", nama: "Lama", jabatanTambahan: [slot("JBT-50", "Prodi X"), slot("JBT-60", "Unit Z")] })];
+    const b = [dasar({ nip: "1", nama: "Lama" }), dasar({ nip: "9", nama: "Baru Masuk", jabatanTambahan: [slot("JBT-50", "Prodi X")] })];
+    const [p] = bandingkanPerubahanData(a, b);
+    // dua slot dilepas: hanya JBT-50 punya pengganti, diberi label slot
+    expect(p.perubahan[0]).toMatchObject({ jenis: "Berakhir", pengganti: "Role JBT-50 - Prodi X: Baru Masuk (9)" });
+    const a2 = [dasar({ nip: "1", nama: "Lama", jabatanTambahan: [slot("JBT-60", "Unit Z")] })];
+    expect(bandingkanPerubahanData(a2, [dasar({ nip: "1", nama: "Lama" })])[0].perubahan[0].pengganti).toBeUndefined();
+    // satu slot dilepas: hanya nama dan NIP
+    const a3 = [dasar({ nip: "1", nama: "Lama", jabatanTambahan: [slot("JBT-50", "Prodi X")] })];
+    expect(bandingkanPerubahanData(a3, b)[0].perubahan[0].pengganti).toBe("Baru Masuk (9)");
+  });
+  it("pergantian status (Plt -> Definitif) pada prodi yang sama bukan pelepasan jabatan", () => {
+    const a = [dasar({ nip: "1", jabatanTambahan: [slot("JBT-50", "Prodi X", "Plt")] })];
+    const b = [dasar({ nip: "1", jabatanTambahan: [slot("JBT-50", "Prodi X")] }), dasar({ nip: "2", nama: "Lain", jabatanTambahan: [slot("JBT-50", "Prodi X")] })];
+    expect(bandingkanPerubahanData(a, b)[0].perubahan[0].pengganti).toBeUndefined();
+  });
+});
+
 describe("ekspor Excel perubahan data", () => {
   it("menambah Ringkasan Perubahan dan satu sheet per bidang yang berubah; tanpa perubahan sheet tidak ditambah", async () => {
     const hasil = { labelA: "Oktober 2026", labelB: "November 2026", orangBaru: [], orangHilang: [], nipAnomali: [], catatanTersimpan: [] };

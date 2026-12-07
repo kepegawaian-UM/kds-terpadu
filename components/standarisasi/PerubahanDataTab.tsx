@@ -136,6 +136,7 @@ export function PerubahanDataTab({ data }: { data: PerubahanPegawai[] }) {
                           <span className="text-slate-700">{x.dari}</span>
                           <span aria-hidden="true">→</span>
                           <span className="text-slate-900">{x.ke}</span>
+                          {x.pengganti && <span className="w-full text-xs text-emerald-700">Digantikan oleh: {x.pengganti}</span>}
                           {x.mundur && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">Perlu dicek</span>}
                         </li>
                       ))}

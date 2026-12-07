@@ -44,7 +44,8 @@ export type SnapshotLengkap = {
   jabatanTambahan: SlotJabatanTambahan[];
 };
 
-export type Perubahan = { bidang: BidangPerubahan; jenis: JenisPerubahan; dari: string; ke: string; mundur: boolean };
+/** `pengganti`: pemegang baru jabatan tambahan yang dilepas pegawai ini (peran dan prodi/unit sama di bulan tujuan); hanya terisi bila sudah ada. */
+export type Perubahan = { bidang: BidangPerubahan; jenis: JenisPerubahan; dari: string; ke: string; mundur: boolean; pengganti?: string };
 
 export type PerubahanPegawai = {
   nip: string;
@@ -152,12 +153,28 @@ export function perubahanSatuPegawai(a: SnapshotLengkap, b: SnapshotLengkap): Pe
 /** Hanya NIP yang ada di KEDUA snapshot dan berubah di minimal satu bidang; unit/nama menurut snapshot b (bulan tujuan). Urut menurut nama. */
 export function bandingkanPerubahanData(a: SnapshotLengkap[], b: SnapshotLengkap[]): PerubahanPegawai[] {
   const peta = new Map(a.map((x) => [x.nip, x]));
+  // pemegang jabatan tambahan bulan tujuan, per peran + prodi/unit (termasuk pegawai yang baru muncul di bulan B)
+  const pemegang = new Map<string, { nip: string; nama: string }[]>();
+  for (const x of b) for (const j of x.jabatanTambahan) pemegang.set(`${j.roleKode}|${norm(j.target)}`, [...(pemegang.get(`${j.roleKode}|${norm(j.target)}`) ?? []), { nip: x.nip, nama: x.nama }]);
   const hasil: PerubahanPegawai[] = [];
   for (const sb of b) {
     const sa = peta.get(sb.nip);
     if (!sa) continue;
     const perubahan = perubahanSatuPegawai(sa, sb);
     if (perubahan.length === 0) continue;
+    for (const x of perubahan) {
+      if (x.bidang !== "Jabatan tambahan" || (x.jenis !== "Berakhir" && x.jenis !== "Berganti")) continue;
+      // slot yang dilepas = ada di A, tidak lagi dipegang orang ini di B (peran + target sama)
+      const masihPegang = new Set(sb.jabatanTambahan.map((j) => `${j.roleKode}|${norm(j.target)}`));
+      const dilepas = sa.jabatanTambahan.filter((j) => !masihPegang.has(`${j.roleKode}|${norm(j.target)}`));
+      const teks = dilepas.flatMap((j) => {
+        const ganti = (pemegang.get(`${j.roleKode}|${norm(j.target)}`) ?? []).filter((o) => o.nip !== sb.nip);
+        if (ganti.length === 0) return [];
+        const daftar = ganti.map((o) => `${o.nama} (${o.nip})`).join(", ");
+        return [dilepas.length > 1 ? `${labelSlot(j)}: ${daftar}` : daftar];
+      });
+      if (teks.length > 0) x.pengganti = teks.join("; ");
+    }
     hasil.push({ nip: sb.nip, nama: sb.nama, jenisPegawai: sb.jenisPegawai, unit: sb.unit, unitInduk: sb.unitInduk, unitIndukKode: sb.unitIndukKode, perubahan });
   }
   return hasil.sort((x, y) => x.nama.localeCompare(y.nama, "id") || x.nip.localeCompare(y.nip));
