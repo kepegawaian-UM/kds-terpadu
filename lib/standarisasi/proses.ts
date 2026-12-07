@@ -17,6 +17,7 @@ import { loadKamusMap, loadMasterCache, loadNipDikecualikanPermanen, loadNipTerd
 import { parseRawNominatif } from "@/lib/excel/parseRawNominatif";
 import { BerkasTidakBersihError, ColumnMappingError, type RawNominatifRow } from "@/lib/excel/types";
 import { BerkasMemuatKolomLain, KesalahanUpload } from "@/lib/upload/konstanta";
+import { namaBulan } from "@/lib/laporan/periode";
 import { periksaBerkas } from "@/lib/upload/penjagaBerkas";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -111,6 +112,32 @@ export async function klasifikasiBerkas(db: Db, berkas: Uint8Array, bulan: numbe
   return hasil;
 }
 
+export type PeringatanPeriode = { kode: "BulanLebihLama" | "BulanLompat" | "IsiBeda"; pesan: string };
+
+/** Batas selisih jumlah baris berkas terhadap snapshot bulan itu yang sudah tersimpan sebelum dianggap "jauh berbeda". */
+export const BATAS_SELISIH_ISI = 0.15;
+
+/**
+ * Pengaman salah pilih bulan (kasus 7 Des 2026: berkas November tersimpan ke Februari dan menimpa Nominatif Februari):
+ * bulan yang dipilih lebih LAMA dari bulan terbaru yang tersimpan, melompat lebih dari satu bulan ke depan, atau (bila menimpa) jumlah baris berkas
+ * berbeda lebih dari 15% dari snapshot yang akan diganti.
+ */
+export function periksaPeriode(bulan: number, tahun: number, terbaru: { bulan: number; tahun: number } | null, jumlahTersimpan: number, jumlahBarisBerkas: number): PeringatanPeriode[] {
+  const hasil: PeringatanPeriode[] = [];
+  const label = `${namaBulan(bulan)} ${tahun}`;
+  if (terbaru) {
+    const selisihBulan = (tahun - terbaru.tahun) * 12 + (bulan - terbaru.bulan);
+    const labelTerbaru = `${namaBulan(terbaru.bulan)} ${terbaru.tahun}`;
+    if (selisihBulan < 0) hasil.push({ kode: "BulanLebihLama", pesan: `Bulan yang dipilih (${label}) LEBIH LAMA daripada bulan terbaru yang sudah tersimpan (${labelTerbaru}). Pastikan ini bukan salah pilih bulan: berkas bulan terbaru harus disimpan ke bulan terbaru.` });
+    else if (selisihBulan > 1) hasil.push({ kode: "BulanLompat", pesan: `Bulan yang dipilih (${label}) melompat ${selisihBulan} bulan dari bulan terbaru yang sudah tersimpan (${labelTerbaru}). Pastikan bulannya benar.` });
+  }
+  if (jumlahTersimpan > 0 && Math.abs(jumlahBarisBerkas - jumlahTersimpan) / jumlahTersimpan > BATAS_SELISIH_ISI) {
+    const persen = Math.round((Math.abs(jumlahBarisBerkas - jumlahTersimpan) / jumlahTersimpan) * 100);
+    hasil.push({ kode: "IsiBeda", pesan: `Jumlah baris berkas (${jumlahBarisBerkas}) berbeda ${persen}% dari Nominatif ${label} yang sudah tersimpan (${jumlahTersimpan} baris) dan akan digantikan. Berkas ini mungkin untuk bulan lain.` });
+  }
+  return hasil;
+}
+
 export type RingkasanStandarisasi = {
   totalBaris: number;
   berhasil: number;
@@ -125,6 +152,8 @@ export type RingkasanStandarisasi = {
   /** pegawai pada snapshot sebelumnya yang tidak ada di hasil (akan tampil non-aktif) */
   tidakAdaDiBerkas: number;
   pembanding: { bulan: number; tahun: number; jumlah: number } | null;
+  /** peringatan tentang BULAN yang dipilih (kemungkinan salah pilih bulan); bila ada, jalur web mewajibkan konfirmasi sebelum Simpan */
+  peringatanPeriode: PeringatanPeriode[];
   contohBermasalah: { nip: string; alasanUtama: string; detailAlasan: string }[];
 };
 
@@ -134,6 +163,11 @@ async function ringkas(db: Db, h: HasilKlasifikasi, bulan: number, tahun: number
   const sebelumnya = await db.nominatifBulanan.findFirst({
     where: { OR: [{ tahun: { lt: tahun } }, { tahun, bulan: { lt: bulan } }] }, orderBy: [{ tahun: "desc" }, { bulan: "desc" }], select: { bulan: true, tahun: true },
   });
+  const terbaru = await db.nominatifBulanan.findFirst({ orderBy: [{ tahun: "desc" }, { bulan: "desc" }], select: { bulan: true, tahun: true } });
+  const akanMenimpa = await db.nominatifBulanan.count({ where: { bulan, tahun } });
+  // Pembanding isi = total baris berkas yang dulu tersimpan untuk bulan itu (sebanding dengan total baris berkas ini, bukan hanya baris yang sudah lolos); tanpa catatan batch, jumlah baris tersimpan.
+  const batchAktif = akanMenimpa > 0 ? await db.uploadBatch.findFirst({ where: { bulan, tahun, jenis: { in: JENIS_BATCH_SNAPSHOT }, status: { not: "Dibatalkan" } }, orderBy: { id: "desc" }, select: { jumlahBarisTotal: true } }) : null;
+  const jumlahTersimpan = akanMenimpa > 0 ? Math.max(batchAktif?.jumlahBarisTotal ?? 0, akanMenimpa) : 0;
   let pembanding: RingkasanStandarisasi["pembanding"] = null;
   let hilang = 0;
   if (sebelumnya) {
@@ -146,13 +180,20 @@ async function ringkas(db: Db, h: HasilKlasifikasi, bulan: number, tahun: number
     totalBaris: h.jumlahTotal, berhasil: h.nominatif.length, perluReview: h.bermasalah.length, dikecualikan: h.jumlahDikecualikan,
     tmtDikoreksi: h.tmtDikoreksi,
     perAlasan: [...hitung.entries()].map(([alasan, jumlah]) => ({ alasan, jumlah })).sort((a, b) => b.jumlah - a.jumlah),
-    akanMenimpa: await db.nominatifBulanan.count({ where: { bulan, tahun } }), tidakAdaDiBerkas: hilang, pembanding,
+    akanMenimpa, tidakAdaDiBerkas: hilang, pembanding, peringatanPeriode: periksaPeriode(bulan, tahun, terbaru, jumlahTersimpan, h.jumlahTotal),
     contohBermasalah: h.bermasalah.slice(0, 20).map((b) => ({ nip: b.nip, alasanUtama: b.alasanUtama, detailAlasan: b.detailAlasan })),
   };
 }
 
 /** `tolakKolomLain`: tolak berkas yang masih memuat kolom di luar daftar putih (dipakai jalur web; skrip lokal dan tes paritas boleh membaca berkas mentah). */
-export type OpsiStandarisasi = { bulan: number; tahun: number; tolakKolomLain?: boolean };
+export type OpsiStandarisasi = {
+  bulan: number;
+  tahun: number;
+  tolakKolomLain?: boolean;
+  /** jalur web: Simpan ditolak bila ada peringatan periode kecuali `konfirmasiPeringatan`. Jalur pustaka/skrip/tes tidak mewajibkan. */
+  wajibKonfirmasi?: boolean;
+  konfirmasiPeringatan?: boolean;
+};
 
 /** Tahap PERIKSA: membaca dan mengklasifikasi tanpa menulis apa pun. */
 export async function periksaStandarisasi(prisma: PrismaClient, berkas: Uint8Array, opsi: OpsiStandarisasi): Promise<RingkasanStandarisasi> {
@@ -177,6 +218,9 @@ export async function simpanStandarisasi(
     async (tx) => {
       const h = await klasifikasiBerkas(tx, berkas, bulan, tahun, { tolakKolomLain: opsi.tolakKolomLain });
       const ringkasan = await ringkas(tx, h, bulan, tahun);
+      if (opsi.wajibKonfirmasi && ringkasan.peringatanPeriode.length > 0 && !opsi.konfirmasiPeringatan) {
+        throw new KesalahanUpload(`Perlu konfirmasi sebelum menyimpan: ${ringkasan.peringatanPeriode.map((p) => p.pesan).join(" ")} Ulangi pemeriksaan lalu centang kotak konfirmasi.`);
+      }
       const status = h.bermasalah.length === 0 ? "Selesai" : "MenungguReview";
 
       const batch = await tx.uploadBatch.create({

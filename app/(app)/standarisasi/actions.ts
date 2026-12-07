@@ -11,7 +11,7 @@ import { hapusPotongan, rakitBerkas, uploadIdValid } from "@/lib/upload/potongan
 
 /** Tahap Periksa dan Simpan Standarisasi berkas mentah SIMPEGA (alur sama dengan Upload Nominatif). */
 
-type Masukan = { uploadId: string; totalPotongan: number; bulan: number; tahun: number; namaFile: string };
+type Masukan = { uploadId: string; totalPotongan: number; bulan: number; tahun: number; namaFile: string; /** kotak konfirmasi peringatan periode dicentang */ konfirmasi?: boolean };
 export type GalatStandarisasi = { ok: false; error: string; bidang?: "file" | "nama_sheet" | "bulan" | "tahun" };
 export type HasilPeriksaStd = { ok: true; ringkasan: RingkasanStandarisasi } | GalatStandarisasi;
 export type HasilSimpanStd = { ok: true; batchId: number; perluReview: number } | GalatStandarisasi;
@@ -53,7 +53,7 @@ export async function simpanUploadStandarisasi(m: Masukan): Promise<HasilSimpanS
   try {
     const berkas = await rakitBerkas(prisma, m.uploadId, m.totalPotongan);
     const ada = sesi.user.id ? await prisma.user.findUnique({ where: { id: sesi.user.id }, select: { id: true } }) : null;
-    const r = await simpanStandarisasi(prisma, berkas, m.namaFile, { bulan: m.bulan, tahun: m.tahun, tolakKolomLain: true }, { id: ada?.id ?? null, nama: sesi.user.name ?? "Admin" });
+    const r = await simpanStandarisasi(prisma, berkas, m.namaFile, { bulan: m.bulan, tahun: m.tahun, tolakKolomLain: true, wajibKonfirmasi: true, konfirmasiPeringatan: m.konfirmasi === true }, { id: ada?.id ?? null, nama: sesi.user.name ?? "Admin" });
     await hapusPotongan(prisma, m.uploadId);
     revalidatePath("/standarisasi");
     return { ok: true, batchId: r.batchId, perluReview: r.ringkasan.perluReview };

@@ -23,12 +23,14 @@ export function FormUploadStandarisasi({ bulanAwal, tahunAwal }: { bulanAwal: nu
   const [tahun, setTahun] = useState(tahunAwal);
   const [tahap, setTahap] = useState<Tahap>({ jenis: "isi" });
   const [galat, setGalat] = useState<string | null>(null);
+  const [konfirmasi, setKonfirmasi] = useState(false);
   const [sibuk, mulai] = useTransition();
 
-  const masukan = (u: HasilUnggah) => ({ uploadId: u.uploadId, totalPotongan: u.totalPotongan, namaFile: u.namaFile, bulan, tahun });
+  const masukan = (u: HasilUnggah) => ({ uploadId: u.uploadId, totalPotongan: u.totalPotongan, namaFile: u.namaFile, bulan, tahun, konfirmasi });
 
   function periksa(u: HasilUnggah) {
     setGalat(null);
+    setKonfirmasi(false);
     setTahap({ jenis: "periksa", unggahan: u });
     mulai(async () => {
       const h = await periksaUploadStandarisasi(masukan(u));
@@ -95,12 +97,19 @@ export function FormUploadStandarisasi({ bulanAwal, tahunAwal }: { bulanAwal: nu
         </div>
       )}
       {tahap.jenis === "periksa" && <p role="status" className="text-sm text-slate-600">Memeriksa berkas…</p>}
-      {tahap.jenis === "tinjau" && <Tinjauan r={tahap.ringkasan} bulan={bulan} tahun={tahun} sibuk={sibuk} saatSimpan={() => simpan(tahap.unggahan)} saatBatal={() => batal(tahap.unggahan)} />}
+      {tahap.jenis === "tinjau" && (
+        <Tinjauan r={tahap.ringkasan} bulan={bulan} tahun={tahun} sibuk={sibuk} konfirmasi={konfirmasi} saatKonfirmasi={setKonfirmasi} saatSimpan={() => simpan(tahap.unggahan)} saatBatal={() => batal(tahap.unggahan)} />
+      )}
     </div>
   );
 }
 
-function Tinjauan({ r, bulan, tahun, sibuk, saatSimpan, saatBatal }: { r: RingkasanStandarisasi; bulan: number; tahun: number; sibuk: boolean; saatSimpan: () => void; saatBatal: () => void }) {
+export function Tinjauan({
+  r, bulan, tahun, sibuk, konfirmasi, saatKonfirmasi, saatSimpan, saatBatal,
+}: {
+  r: RingkasanStandarisasi; bulan: number; tahun: number; sibuk: boolean; konfirmasi: boolean; saatKonfirmasi: (v: boolean) => void; saatSimpan: () => void; saatBatal: () => void;
+}) {
+  const perluKonfirmasi = r.peringatanPeriode.length > 0;
   const banyakHilang = r.pembanding !== null && r.tidakAdaDiBerkas > Math.max(20, r.pembanding.jumlah * 0.1);
   return (
     <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6" aria-label="Hasil pemeriksaan">
@@ -109,6 +118,23 @@ function Tinjauan({ r, bulan, tahun, sibuk, saatSimpan, saatBatal }: { r: Ringka
       </h2>
       <p className="text-sm text-slate-500">Belum ada yang disimpan. Periksa ringkasan ini, lalu pilih Simpan atau Batal.</p>
 
+      {perluKonfirmasi && (
+        <div role="alert" className="space-y-2 rounded-lg border-2 border-red-500 bg-red-50 p-4 text-sm text-red-900">
+          <p className="font-semibold">Periksa bulan yang dipilih sebelum menyimpan</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {r.peringatanPeriode.map((p) => (
+              <li key={p.kode}>{p.pesan}</li>
+            ))}
+          </ul>
+          <label className="flex items-start gap-2 pt-1 font-medium">
+            <input type="checkbox" checked={konfirmasi} onChange={(e) => saatKonfirmasi(e.target.checked)} className="mt-1" />
+            <span>
+              Saya sudah memeriksa: bulan {NAMA_BULAN[bulan]} {tahun} memang benar untuk berkas ini
+              {r.akanMenimpa > 0 ? ` dan ${angka(r.akanMenimpa)} baris yang sudah tersimpan boleh digantikan seluruhnya` : ""}.
+            </span>
+          </label>
+        </div>
+      )}
       {r.akanMenimpa > 0 && (
         <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           Bulan {NAMA_BULAN[bulan]} {tahun} sudah punya <b>{angka(r.akanMenimpa)}</b> baris Nominatif. Menyimpan akan <b>MENGGANTI SELURUHNYA</b> (termasuk perbaikan manual sebelumnya).
@@ -166,7 +192,7 @@ function Tinjauan({ r, bulan, tahun, sibuk, saatSimpan, saatBatal }: { r: Ringka
       )}
 
       <div className="flex items-center gap-3 pt-2">
-        <button type="button" onClick={saatSimpan} disabled={sibuk || r.totalBaris === 0} className="rounded-md bg-sidebar px-4 py-2 text-sm font-medium text-white hover:bg-sidebar-lighter disabled:opacity-50">
+        <button type="button" onClick={saatSimpan} disabled={sibuk || r.totalBaris === 0 || (perluKonfirmasi && !konfirmasi)} className="rounded-md bg-sidebar px-4 py-2 text-sm font-medium text-white hover:bg-sidebar-lighter disabled:opacity-50">
           {sibuk ? "Menyimpan…" : "Simpan"}
         </button>
         <button type="button" onClick={saatBatal} disabled={sibuk} className="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">
