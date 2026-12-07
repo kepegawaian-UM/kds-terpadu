@@ -74,6 +74,20 @@ describe.skipIf(!ada)("Bandingkan Batch", () => {
     await prisma.$disconnect();
   });
 
+  it("bulan yang terdiri dari beberapa batch (koreksi/salinan sebagian): perbandingan memakai SEMUA baris bulan itu, bukan hanya baris batch yang dipilih", async () => {
+    const { a, b } = await duaBulan();
+    // pindahkan satu baris bulan B ke batch lain bulan itu (seperti penambahan manual) tanpa mengubah isi bulan
+    const batchB = await prisma.uploadBatch.findUniqueOrThrow({ where: { id: b } });
+    const kecil = await prisma.uploadBatch.create({ data: { jenis: "tambah_pegawai_manual", bulan: batchB.bulan, tahun: batchB.tahun, namaFileAsli: "manual", status: "Selesai", diunggahOlehNama: "t", jumlahBarisTotal: 1 } });
+    const satu = await prisma.nominatifBulanan.findFirstOrThrow({ where: { uploadBatchId: b } });
+    await prisma.nominatifBulanan.update({ where: { id: satu.id }, data: { uploadBatchId: kecil.id } });
+    for (const pilih of [b, kecil.id]) {
+      const hasil = await hitungPerbandinganBatch(prisma, a, pilih);
+      expect(hasil?.orangBaru).toEqual([]);
+      expect(hasil?.orangHilang).toEqual([]);
+    }
+  });
+
   it("snapshot identik: tidak ada selisih, label bulan benar; batch yang tidak ada atau tanpa periode menghasilkan null", async () => {
     const { a, b } = await duaBulan();
     expect(await nipBatch(a)).toEqual(await nipBatch(b));

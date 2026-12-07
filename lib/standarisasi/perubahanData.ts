@@ -9,8 +9,11 @@ import { bandingkanPerubahanData, type PerubahanPegawai, type SnapshotLengkap } 
 const tanggal = (d: Date) => d.toISOString().slice(0, 10);
 
 export async function muatSnapshotLengkap(prisma: PrismaClient, batchId: number): Promise<SnapshotLengkap[]> {
+  // Snapshot = semua baris bulan batch itu (satu bulan bisa terdiri dari beberapa batch setelah koreksi manual).
+  const batch = await prisma.uploadBatch.findUnique({ where: { id: batchId }, select: { bulan: true, tahun: true } });
+  if (!batch || batch.bulan === null || batch.tahun === null) return [];
   const baris = await prisma.nominatifBulanan.findMany({
-    where: { uploadBatchId: batchId },
+    where: { bulan: batch.bulan, tahun: batch.tahun },
     include: {
       jenisPegawai: { select: { nama: true } },
       statusKepegawaian: { select: { nama: true } },

@@ -38,8 +38,9 @@ export async function hitungPerbandinganBatch(prisma: PrismaClient, batchAId: nu
   if (!batchA || !batchB || batchA.bulan === null || batchA.tahun === null || batchB.bulan === null || batchB.tahun === null) return null;
 
   const [pegawaiA, pegawaiB, kamus] = await Promise.all([
-    prisma.nominatifBulanan.findMany({ where: { uploadBatchId: batchAId }, select }),
-    prisma.nominatifBulanan.findMany({ where: { uploadBatchId: batchBId }, select }),
+    // Snapshot = SEMUA baris bulan itu (bukan hanya baris batch yang dipilih): koreksi manual/salinan sebagian membuat satu bulan terdiri dari beberapa batch.
+    prisma.nominatifBulanan.findMany({ where: { bulan: batchA.bulan, tahun: batchA.tahun }, select }),
+    prisma.nominatifBulanan.findMany({ where: { bulan: batchB.bulan, tahun: batchB.tahun }, select }),
     loadKamusMap(prisma),
   ]);
   const hasil = bandingkanDaftarPegawai(pegawaiA.map(keRingkas), pegawaiB.map(keRingkas));

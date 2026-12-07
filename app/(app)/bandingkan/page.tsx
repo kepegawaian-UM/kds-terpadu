@@ -14,11 +14,23 @@ export default async function BandingkanPage({ searchParams }: { searchParams: P
   const b = pilihan(bMentah);
 
   // Batch "Dibatalkan" (sudah ditimpa unggahan ulang bulan yang sama) disembunyikan: datanya sudah tidak ada.
-  const daftar = await prisma.uploadBatch.findMany({
+  const semuaBatch = await prisma.uploadBatch.findMany({
     where: { status: { not: "Dibatalkan" }, jenis: { in: JENIS_BATCH_SNAPSHOT }, bulan: { not: null } },
-    orderBy: [{ tahun: "desc" }, { bulan: "desc" }, { diunggahPada: "desc" }],
+    orderBy: [{ tahun: "desc" }, { bulan: "desc" }, { jumlahBarisTotal: "desc" }, { diunggahPada: "desc" }],
     select: { id: true, bulan: true, tahun: true, jumlahBarisTotal: true, jenis: true },
   });
+  // Satu pilihan per bulan (batch terbesar mewakili); perbandingan memakai seluruh baris bulan itu, dan jumlah baris yang ditampilkan adalah jumlah sebenarnya.
+  const hitungBulan = await prisma.nominatifBulanan.groupBy({ by: ["bulan", "tahun"], _count: { _all: true } });
+  const jumlahBulan = new Map(hitungBulan.map((h) => [`${h.tahun}-${h.bulan}`, h._count._all]));
+  const sudahAda = new Set<string>();
+  const daftar = semuaBatch
+    .filter((bt) => {
+      const kunci = `${bt.tahun}-${bt.bulan}`;
+      if (sudahAda.has(kunci)) return false;
+      sudahAda.add(kunci);
+      return true;
+    })
+    .map((bt) => ({ ...bt, jumlahBarisTotal: jumlahBulan.get(`${bt.tahun}-${bt.bulan}`) ?? bt.jumlahBarisTotal }));
   const hasil = a !== null && b !== null ? await hitungPerbandinganBatch(prisma, a, b) : null;
   const perubahan = hasil && a !== null && b !== null ? await hitungPerubahanData(prisma, a, b) : [];
 
