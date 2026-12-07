@@ -241,7 +241,7 @@ export function BandingkanTabs({
   /** perubahan data pegawai yang ada di kedua bulan (golongan, pendidikan, jabatan, dst.) */
   perubahan?: PerubahanPegawai[];
 }) {
-  const [tab, setTab] = useState<"baru" | "hilang" | "anomali" | "perubahan">("baru");
+  const [tab, setTab] = useState<"baru" | "hilang" | "anomali" | "perubahan">("perubahan");
 
   const catatanMap = new Map(catatanTersimpan.map((c) => [`${c.kategori}::${c.nipUtama}`, c.alasan]));
 
@@ -264,6 +264,7 @@ export function BandingkanTabs({
       </datalist>
 
       <div className="flex border-b border-slate-200">
+        <TabButton active={tab === "perubahan"} onClick={() => setTab("perubahan")} label={`Perubahan Data (${perubahan.length})`} />
         <TabButton active={tab === "baru"} onClick={() => setTab("baru")} label={`Orang Baru (${orangBaru.length})`} />
         <TabButton
           active={tab === "hilang"}
@@ -275,7 +276,6 @@ export function BandingkanTabs({
           onClick={() => setTab("anomali")}
           label={`NIP Anomali (${nipAnomali.length})`}
         />
-        <TabButton active={tab === "perubahan"} onClick={() => setTab("perubahan")} label={`Perubahan Data (${perubahan.length})`} />
       </div>
       {tab === "baru" && (
         <TabelPegawai

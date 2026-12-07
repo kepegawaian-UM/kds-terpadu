@@ -26,6 +26,7 @@ export function PerubahanDataTab({ data }: { data: PerubahanPegawai[] }) {
   const [unitInduk, setUnitInduk] = useState("");
   const [cari, setCari] = useState("");
   const [hanyaMundur, setHanyaMundur] = useState(false);
+  const [urut, setUrut] = useState<"nama" | "bidang" | "cek">("nama");
 
   const ringkasan = useMemo(() => ringkasPerBidang(data), [data]);
   const daftarUnitInduk = useMemo(() => [...new Map(data.map((p) => [p.unitIndukKode, p.unitInduk])).entries()].sort((a, b) => a[1].localeCompare(b[1], "id")), [data]);
@@ -33,13 +34,18 @@ export function PerubahanDataTab({ data }: { data: PerubahanPegawai[] }) {
 
   const tampil = useMemo(() => {
     const kata = cari.trim().toLowerCase();
-    return data
+    const indeksBidang = (p: PerubahanPegawai) => Math.min(...p.perubahan.map((x) => BIDANG_PERUBAHAN.indexOf(x.bidang)));
+    const hasil = data
       .map((p) => ({ ...p, perubahan: bidangAktif.size === 0 ? p.perubahan : p.perubahan.filter((x) => bidangAktif.has(x.bidang)) }))
       .filter((p) => p.perubahan.length > 0)
       .filter((p) => !hanyaMundur || p.perubahan.some((x) => x.mundur))
       .filter((p) => !unitInduk || p.unitIndukKode === unitInduk)
       .filter((p) => !kata || p.nip.includes(kata) || p.nama.toLowerCase().includes(kata));
-  }, [data, bidangAktif, unitInduk, cari, hanyaMundur]);
+    // data sudah urut nama; sort JS stabil, jadi urutan nama terjaga di dalam tiap kelompok
+    if (urut === "bidang") hasil.sort((x, y) => indeksBidang(x) - indeksBidang(y));
+    else if (urut === "cek") hasil.sort((x, y) => Number(y.perubahan.some((q) => q.mundur)) - Number(x.perubahan.some((q) => q.mundur)));
+    return hasil;
+  }, [data, bidangAktif, unitInduk, cari, hanyaMundur, urut]);
 
   const ubahBidang = (b: BidangPerubahan) =>
     setBidangAktif((s) => {
@@ -95,6 +101,20 @@ export function PerubahanDataTab({ data }: { data: PerubahanPegawai[] }) {
           <input type="checkbox" checked={hanyaMundur} onChange={(e) => setHanyaMundur(e.target.checked)} />
           Hanya yang turun (perlu dicek){jumlahMundur > 0 ? `: ${jumlahMundur}` : ""}
         </label>
+        <div className="flex items-center gap-1" role="group" aria-label="Urutkan">
+          <span className="text-slate-600">Urutkan:</span>
+          {([["nama", "Nama"], ["bidang", "Jenis perubahan"], ["cek", "Perlu dicek dulu"]] as const).map(([k, l]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={urut === k}
+              onClick={() => setUrut(k)}
+              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${urut === k ? "border-sidebar bg-sidebar text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
         <span className="text-xs text-slate-500">
           {tampil.length} dari {data.length} pegawai
         </span>
