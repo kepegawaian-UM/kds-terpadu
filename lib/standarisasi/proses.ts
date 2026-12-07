@@ -65,7 +65,11 @@ export async function klasifikasiBerkas(db: Db, berkas: Uint8Array, bulan: numbe
     jumlahTotal: rows.length, jumlahDikecualikan: parsed.rows.length - rows.length, nominatif: [], jabatan: [], bermasalah: [], petaKolom: parsed.petaKolomTerdeteksi, tmtDikoreksi: 0,
   };
 
-  function proses(rowAsli: RawNominatifRow, pegawaiNip: string, hasilKlasifikasi: ReturnType<typeof classifyRow>) {
+  /** Indeks hasil.nominatif yang NIP-nya berasal dari Kamus identitas (placeholder), beserta baris mentahnya, untuk penanganan NIP kembar di bawah. */
+  const dariKamus = new Map<number, RawNominatifRow>();
+  const barisAsli = new Map<number, RawNominatifRow>();
+
+  function proses(rowAsli: RawNominatifRow, pegawaiNip: string, hasilKlasifikasi: ReturnType<typeof classifyRow>, lewatKamus = false) {
     if (hasilKlasifikasi.ok) {
       const { jabatanTambahan, ...data } = hasilKlasifikasi.data;
       const indeks = hasil.nominatif.length;
@@ -76,6 +80,8 @@ export async function klasifikasiBerkas(db: Db, berkas: Uint8Array, bulan: numbe
         hasil.tmtDikoreksi++;
       }
       hasil.nominatif.push({ pegawaiNip, ...data });
+      barisAsli.set(indeks, rowAsli);
+      if (lewatKamus) dariKamus.set(indeks, rowAsli);
       for (const slot of jabatanTambahan) hasil.jabatan.push({ indeksNominatif: indeks, ...slot });
     } else {
       hasil.bermasalah.push({
@@ -90,7 +96,7 @@ export async function klasifikasiBerkas(db: Db, berkas: Uint8Array, bulan: numbe
     if (isNipPlaceholderTidakStabil(row.nip, bulan, tahun)) {
       const nama = row.namaDenganGelar || row.namaTanpaGelar;
       const nipKanonik = kamus.get(`${JENIS_FIELD_IDENTITAS_EKSTERNAL}::${kunciIdentitasEksternal(nama)}`);
-      if (nipKanonik) proses(row, nipKanonik, classifyRow({ ...row, nip: nipKanonik }, master, kamus, nipTerdaftar));
+      if (nipKanonik) proses(row, nipKanonik, classifyRow({ ...row, nip: nipKanonik }, master, kamus, nipTerdaftar), true);
       else {
         hasil.bermasalah.push({
           nip: row.nip, dataMentah: keDataMentah(row), alasanUtama: "IdentitasEksternalPerluVerifikasi",
@@ -100,6 +106,32 @@ export async function klasifikasiBerkas(db: Db, berkas: Uint8Array, bulan: numbe
       continue;
     }
     proses(row, row.nip, classifyRow(row, master, kamus, nipTerdaftar));
+  }
+
+  // NIP kembar yang melibatkan NIP dari Kamus identitas (mis. dua nama placeholder yang sama-sama dipetakan ke satu orang, atau satu orang tercatat dengan NIP asli
+  // dan placeholder): SEMUA baris kembar itu masuk Review dan sisa berkas tetap diproses, bukan menolak seluruh berkas.
+  {
+    const kelompok = new Map<string, number[]>();
+    hasil.nominatif.forEach((n, i) => kelompok.set(n.pegawaiNip, [...(kelompok.get(n.pegawaiNip) ?? []), i]));
+    const buang = new Set<number>();
+    for (const [nip, idx] of kelompok) {
+      if (idx.length < 2 || !idx.some((i) => dariKamus.has(i))) continue;
+      for (const i of idx) {
+        buang.add(i);
+        const asli = barisAsli.get(i)!;
+        hasil.bermasalah.push({
+          nip: asli.nip, dataMentah: keDataMentah(asli), alasanUtama: "IdentitasEksternalPerluVerifikasi",
+          detailAlasan: `NIP ${nip} dipakai oleh ${idx.length} baris di berkas ini (nama berbeda atau placeholder yang dipetakan Kamus ke orang yang sama) - perlu verifikasi manual siapa yang benar.`,
+        });
+      }
+    }
+    if (buang.size > 0) {
+      const peta = new Map<number, number>();
+      let baru = 0;
+      hasil.nominatif.forEach((_, i) => { if (!buang.has(i)) peta.set(i, baru++); });
+      hasil.nominatif = hasil.nominatif.filter((_, i) => !buang.has(i));
+      hasil.jabatan = hasil.jabatan.filter((j) => !buang.has(j.indeksNominatif)).map((j) => ({ ...j, indeksNominatif: peta.get(j.indeksNominatif)! }));
+    }
   }
 
   // KDS1 gagal dengan galat basis data (pelanggaran unik) bila satu NIP muncul dua kali di baris yang berhasil: tolak dengan pesan jelas.

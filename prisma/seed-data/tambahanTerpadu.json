@@ -1,6 +1,200 @@
 {
-  "_catatan": "Master TAMBAHAN khusus KDS Terpadu, di luar master KDS2 (paritas master KDS2 tetap dibandingkan tanpa baris ini). Tiap penambahan dicatat di docs/08.",
+  "_catatan": "Master TAMBAHAN khusus KDS Terpadu, di luar master KDS2 (paritas master KDS2 tetap dibandingkan tanpa baris ini). Tiap penambahan dicatat di docs/08. programStudi: 14 prodi pasca gabungan 'Program Magister dan Program Doktor' (dan PRD-099) dipecah menjadi prodi S2 dan S3 (7 Des 2026); prodi gabungan lama tetap ada untuk riwayat dan paritas.",
   "jabatanFungsiUmumPelaksana": [
-    { "kode": "UMM-13", "nama": "Penata Layanan Kesehatan" }
+    {
+      "kode": "UMM-13",
+      "nama": "Penata Layanan Kesehatan"
+    }
+  ],
+  "programStudi": [
+    {
+      "kode": "PRD-135",
+      "nama": "S2 Bimbingan Konseling",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-021",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-136",
+      "nama": "S3 Bimbingan Konseling",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-021",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-137",
+      "nama": "S2 Manajemen Pendidikan",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-021",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-138",
+      "nama": "S3 Manajemen Pendidikan",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-021",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-139",
+      "nama": "S2 Manajemen",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-019",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-140",
+      "nama": "S2 Pendidikan Bahasa Indonesia",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-026",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-141",
+      "nama": "S3 Pendidikan Bahasa Indonesia",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-026",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-142",
+      "nama": "S2 Pendidikan Bahasa Inggris",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-026",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-143",
+      "nama": "S3 Pendidikan Bahasa Inggris",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-026",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-144",
+      "nama": "S2 Pendidikan Biologi",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-024",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-145",
+      "nama": "S3 Pendidikan Biologi",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-024",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-146",
+      "nama": "S2 Pendidikan Dasar",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-042",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-147",
+      "nama": "S3 Pendidikan Dasar",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-042",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-148",
+      "nama": "S2 Pendidikan Ekonomi",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-019",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-149",
+      "nama": "S3 Pendidikan Ekonomi",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-019",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-150",
+      "nama": "S2 Pendidikan Fisika",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-024",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-151",
+      "nama": "S3 Pendidikan Fisika",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-024",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-152",
+      "nama": "S2 Pendidikan Geografi",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-022",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-153",
+      "nama": "S3 Pendidikan Geografi",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-022",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-154",
+      "nama": "S2 Pendidikan Kimia",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-024",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-155",
+      "nama": "S3 Pendidikan Kimia",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-024",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-156",
+      "nama": "S2 Pendidikan Matematika",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-024",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-157",
+      "nama": "S3 Pendidikan Matematika",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-024",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-158",
+      "nama": "S2 Pendidikan Non Formal",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-021",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-159",
+      "nama": "S3 Pendidikan Non Formal",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-021",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-160",
+      "nama": "S2 Teknologi Pembelajaran",
+      "jenjang": "S2",
+      "unitAsalKode": "UA-021",
+      "statusValidasi": "Draft"
+    },
+    {
+      "kode": "PRD-161",
+      "nama": "S3 Teknologi Pembelajaran",
+      "jenjang": "S3",
+      "unitAsalKode": "UA-021",
+      "statusValidasi": "Draft"
+    }
   ]
 }

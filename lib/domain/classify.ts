@@ -718,12 +718,14 @@ function cariProdiPascaGayaJenjang(sisa: string, master: MasterCache): UnitAtauP
   if (!m) return undefined;
   const jenjang = m[1].toUpperCase() as "S2" | "S3";
   const sisaDasar = m[2];
-  let terbaik: { kode: string; panjang: number } | undefined;
+  let terbaik: { kode: string; panjang: number; tunggal: boolean } | undefined;
   for (const p of master.programStudi) {
     const info = infoProdiPasca(p.nama);
     if (!info || !info.jenjang.has(jenjang)) continue;
     if (sisaDasar !== info.dasar && !sisaDasar.startsWith(`${info.dasar} `) && !sisaDasar.startsWith(`${info.dasar},`)) continue;
-    if (!terbaik || info.dasar.length > terbaik.panjang) terbaik = { kode: p.kode, panjang: info.dasar.length };
+    // nama dasar terpanjang menang; bila sama panjang, prodi satu jenjang ("S3 X") mengalahkan prodi gabungan lama ("X Program Magister dan Program Doktor")
+    const tunggal = info.jenjang.size === 1;
+    if (!terbaik || info.dasar.length > terbaik.panjang || (info.dasar.length === terbaik.panjang && tunggal && !terbaik.tunggal)) terbaik = { kode: p.kode, panjang: info.dasar.length, tunggal };
   }
   return terbaik ? { prodi: { kode: terbaik.kode } } : undefined;
 }

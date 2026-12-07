@@ -54,6 +54,9 @@ async function main() {
   for (const row of programStudi) {
     await prisma.programStudi.upsert({ where: { kode: row.kode }, create: row, update: row });
   }
+  for (const row of tambahanTerpadu.programStudi) {
+    await prisma.programStudi.upsert({ where: { kode: row.kode }, create: row, update: row });
+  }
   for (const row of kategoriAkademisiLuar) {
     await prisma.kategoriAkademisiLuar.upsert({ where: { kode: row.kode }, create: row, update: row });
   }

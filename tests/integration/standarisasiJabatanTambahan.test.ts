@@ -70,8 +70,10 @@ describe.skipIf(!ada)("Jabatan Tambahan: kecocokan persis menang atas pemecahan 
   // sebagian besar prodi pasca bergaya lama ("<Nama> Program Magister [dan Program Doktor]"). 19 baris Ketua Prodi gagal dicocokkan.
   describe("prodi pascasarjana gaya S2/S3 pada sumber, master gaya Program Magister/Doktor", () => {
     const FAK_MIPA = "Fakultas Matematika dan Ilmu Pengetahuan Alam";
-    const slots = async (teks: string, unitKolom = "") => {
-      const master = await loadMasterCache(prisma);
+    // masterLama: master sebelum 14 prodi gabungan dipecah (kode PRD-135 ke atas adalah pecahan S2/S3, 7 Des 2026)
+    const slots = async (teks: string, unitKolom = "", masterLama = false) => {
+      const penuh = await loadMasterCache(prisma);
+      const master = masterLama ? { ...penuh, programStudi: penuh.programStudi.filter((p) => Number(p.kode.slice(4)) < 135) } : penuh;
       const h = resolveJabatanTambahan(baris(teks, unitKolom), master, new Map(), "Dosen");
       return "slots" in h ? h.slots.map((s) => `${s.jabatanTambahanRoleKode}/${s.programStudiKode ?? "-"}/${s.unitAsalKode ?? "-"}/${s.statusPengangkatan}`) : "ISSUE";
     };
@@ -82,12 +84,20 @@ describe.skipIf(!ada)("Jabatan Tambahan: kecocokan persis menang atas pemecahan 
       expect(await slots("Ketua Program Studi S2 Pendidikan Khusus Fakultas Ilmu Pendidikan")).toEqual(["JBT-50/PRD-028/-/Definitif"]);
     });
 
-    it("S3 merangkap S2 untuk prodi yang sama (master satu prodi 'Program Magister dan Program Doktor') menjadi SATU slot", async () => {
-      expect(await slots(`Ketua Program Studi S3 Pendidikan Biologi merangkap Ketua Program Studi S2 Pendidikan Biologi ${FAK_MIPA}`)).toEqual(["JBT-50/PRD-023/-/Definitif"]);
-      expect(await slots(`Ketua Program Studi S3 Pendidikan Kimia merangkap Ketua Program Studi S2 Pendidikan Kimia ${FAK_MIPA}`)).toEqual(["JBT-50/PRD-029/-/Definitif"]);
-      expect(await slots("Ketua Program Studi S3 Bimbingan dan Konseling merangkap Ketua Program Studi S2 Bimbingan dan Konseling Fakultas Ilmu Pendidikan")).toEqual(["JBT-50/PRD-001/-/Definitif"]);
-      // status pengangkatan slot pertama dipakai (kebiasaan koreksi manual: satu slot Plt)
-      expect(await slots("Plt. Ketua Program Studi S3 Pendidikan Nonformal merangkap Ketua Program Studi S2 Pendidikan Nonformal Fakultas Ilmu Pendidikan")).toEqual(["JBT-50/PRD-099/-/Plt"]);
+    it("S3 merangkap S2: tiap jenjang punya prodinya sendiri di master (pecahan 7 Des) sehingga menjadi DUA slot, urutan mengikuti teks", async () => {
+      expect(await slots(`Ketua Program Studi S3 Pendidikan Biologi merangkap Ketua Program Studi S2 Pendidikan Biologi ${FAK_MIPA}`)).toEqual(["JBT-50/PRD-145/-/Definitif", "JBT-50/PRD-144/-/Definitif"]);
+      expect(await slots(`Ketua Program Studi S3 Pendidikan Kimia merangkap Ketua Program Studi S2 Pendidikan Kimia ${FAK_MIPA}`)).toEqual(["JBT-50/PRD-155/-/Definitif", "JBT-50/PRD-154/-/Definitif"]);
+      expect(await slots("Ketua Program Studi S3 Bimbingan dan Konseling merangkap Ketua Program Studi S2 Bimbingan dan Konseling Fakultas Ilmu Pendidikan")).toEqual(["JBT-50/PRD-136/-/Definitif", "JBT-50/PRD-135/-/Definitif"]);
+      // status pengangkatan mengikuti bagian masing-masing (Plt hanya pada bagian yang bertanda Plt)
+      expect(await slots("Plt. Ketua Program Studi S3 Pendidikan Nonformal merangkap Ketua Program Studi S2 Pendidikan Nonformal Fakultas Ilmu Pendidikan")).toEqual(["JBT-50/PRD-159/-/Plt", "JBT-50/PRD-158/-/Definitif"]);
+    });
+
+    it("master LAMA (prodi gabungan tanpa pecahan): S3 merangkap S2 tetap satu slot karena dua bagian jatuh ke prodi yang sama; satu jenjang saja memilih prodi tunggal bila ada", async () => {
+      expect(await slots(`Ketua Program Studi S3 Pendidikan Biologi merangkap Ketua Program Studi S2 Pendidikan Biologi ${FAK_MIPA}`, "", true)).toEqual(["JBT-50/PRD-023/-/Definitif"]);
+      expect(await slots("Plt. Ketua Program Studi S3 Pendidikan Nonformal merangkap Ketua Program Studi S2 Pendidikan Nonformal Fakultas Ilmu Pendidikan", "", true)).toEqual(["JBT-50/PRD-099/-/Plt"]);
+      // master baru: satu jenjang saja langsung ke prodi jenjang itu, bukan ke prodi gabungan lama
+      expect(await slots(`Ketua Program Studi S2 Pendidikan Biologi ${FAK_MIPA}`)).toEqual(["JBT-50/PRD-144/-/Definitif"]);
+      expect(await slots(`Ketua Program Studi S3 Pendidikan Biologi ${FAK_MIPA}`)).toEqual(["JBT-50/PRD-145/-/Definitif"]);
     });
 
     it("S3 dan S2 beda prodi di master tetap dua slot", async () => {
@@ -96,7 +106,7 @@ describe.skipIf(!ada)("Jabatan Tambahan: kecocokan persis menang atas pemecahan 
 
     it("prodi bernama mirip tidak tertukar: 'Pendidikan Bahasa Indonesia Bagi Penutur Asing' tetap prodi sendiri", async () => {
       expect(await slots("Ketua Program Studi S2 Pendidikan Bahasa Indonesia Bagi Penutur Asing Fakultas Sastra")).toEqual(["JBT-50/PRD-094/-/Definitif"]);
-      expect(await slots("Ketua Program Studi S3 Pendidikan Bahasa Indonesia merangkap Ketua Program Studi S2 Pendidikan Bahasa Indonesia Fakultas Sastra")).toEqual(["JBT-50/PRD-021/-/Definitif"]);
+      expect(await slots("Ketua Program Studi S3 Pendidikan Bahasa Indonesia merangkap Ketua Program Studi S2 Pendidikan Bahasa Indonesia Fakultas Sastra")).toEqual(["JBT-50/PRD-141/-/Definitif", "JBT-50/PRD-140/-/Definitif"]);
     });
 
     it("teks jabatan dan kolom Unit Kerja menyebut prodi berbeda (S2 Matematika vs S2 - Pendidikan Matematika): tidak ditebak, perlu keputusan manual", async () => {
