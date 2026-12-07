@@ -107,6 +107,13 @@ describe.skipIf(!ada)("Jabatan Tambahan: kecocokan persis menang atas pemecahan 
       expect(await slots(`Ketua Program Studi S2 Matematika ${FAK_MIPA}`, "Program Studi S2 - Matematika")).toEqual(["JBT-50/PRD-019/-/Definitif"]);
     });
 
+    it("kolom Unit Kerja yang hanya menyingkat nama prodi dari teks jabatan bukan pertentangan (regresi 7 Des: BIPA dan PJJ Pendidikan Dasar)", async () => {
+      expect(await slots("Ketua Program Studi S2 Pendidikan Bahasa Indonesia Bagi Penutur Asing Sekolah Pascasarjana", "Program Studi S2 Bahasa Indonesia Bagi Penutur Asing")).toEqual(["JBT-50/PRD-094/-/Definitif"]);
+      expect(await slots("Ketua Program Studi S2 PJJ Pendidikan Dasar Sekolah Pascasarjana", "Program Studi S2 - Pendidikan Dasar")).toEqual(["JBT-50/PRD-090/-/Definitif"]);
+      // sebaliknya (teks jabatan lebih umum daripada kolom) tetap pertentangan
+      expect(await slots(`Ketua Program Studi S2 Biologi ${"Fakultas Matematika dan Ilmu Pengetahuan Alam"}`, "Program Studi S2 - Pendidikan Biologi")).toBe("ISSUE");
+    });
+
     it("teks jabatan tidak memuat prodi lengkap tetapi kolom Unit Kerja menyebutnya (Pendidikan Bisnis -> S2 Pendidikan Bisnis dan Manajemen)", async () => {
       expect(await slots("Plt. Ketua Program Studi S2 Pendidikan Bisnis Fakultas Ekonomi dan Bisnis", "Program Studi S2 - Pendidikan Bisnis dan Manajemen")).toEqual(["JBT-50/PRD-096/-/Plt"]);
       expect(await slots("Plt. Ketua Program Studi S2 Pendidikan Bisnis Fakultas Ekonomi dan Bisnis")).toBe("ISSUE"); // tanpa kolom unit tidak ditebak

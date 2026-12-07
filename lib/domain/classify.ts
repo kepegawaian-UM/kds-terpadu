@@ -749,7 +749,11 @@ function prodiBertentanganDenganKolomUnit(prodiKode: string, unitKolomRaw: strin
   if (!m) return null;
   const prodi = master.programStudi.find((p) => p.kode === prodiKode);
   const info = prodi ? infoProdiPasca(prodi.nama) : null;
-  if (!prodi || !info || info.dasar === m[2]) return null;
+  if (!prodi || !info) return null;
+  // Kolom yang hanya MENYINGKAT nama prodi dari teks jabatan bukan pertentangan ("S2 PJJ Pendidikan Dasar" vs kolom "S2 - Pendidikan Dasar", "S2 Pendidikan Bahasa
+  // Indonesia Bagi Penutur Asing" vs "S2 Bahasa Indonesia Bagi Penutur Asing"): nama dasar prodi dari teks jabatan memuat nama dasar kolom sebagai kata utuh.
+  // Pertentangan sungguhan: teks jabatan LEBIH UMUM dari kolom ("S2 Matematika" vs "S2 - Pendidikan Matematika").
+  if (` ${info.dasar} `.includes(` ${m[2]} `)) return null;
   return `"${prodi.nama}" (dari teks jabatan) tidak sama dengan "${unitKolomRaw}" (kolom Unit Kerja Jabatan Tambahan)`;
 }
 
