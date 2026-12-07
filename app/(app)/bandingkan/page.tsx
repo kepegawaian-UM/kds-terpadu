@@ -2,6 +2,7 @@ import { BandingkanTabs } from "@/components/standarisasi/BandingkanTabs";
 import { prisma } from "@/lib/db";
 import { namaBulan } from "@/lib/laporan/periode";
 import { hitungPerbandinganBatch } from "@/lib/standarisasi/bandingkan";
+import { hitungPerubahanData } from "@/lib/standarisasi/perubahanData";
 import { JENIS_BATCH_SNAPSHOT } from "@/lib/standarisasi/proses";
 
 
@@ -19,6 +20,7 @@ export default async function BandingkanPage({ searchParams }: { searchParams: P
     select: { id: true, bulan: true, tahun: true, jumlahBarisTotal: true, jenis: true },
   });
   const hasil = a !== null && b !== null ? await hitungPerbandinganBatch(prisma, a, b) : null;
+  const perubahan = hasil && a !== null && b !== null ? await hitungPerubahanData(prisma, a, b) : [];
 
   const kotakPilih = (nama: string, label: string, nilai: number | null) => (
     <div>
@@ -53,7 +55,7 @@ export default async function BandingkanPage({ searchParams }: { searchParams: P
       {a !== null && b !== null && !hasil && <p role="alert" className="text-sm text-red-700">Batch tidak ditemukan.</p>}
 
       {hasil && a !== null && b !== null && (
-        <BandingkanTabs batchAId={a} batchBId={b} orangBaru={hasil.orangBaru} orangHilang={hasil.orangHilang} nipAnomali={hasil.nipAnomali} catatanTersimpan={hasil.catatanTersimpan} />
+        <BandingkanTabs batchAId={a} batchBId={b} orangBaru={hasil.orangBaru} orangHilang={hasil.orangHilang} nipAnomali={hasil.nipAnomali} catatanTersimpan={hasil.catatanTersimpan} perubahan={perubahan} />
       )}
     </div>
   );

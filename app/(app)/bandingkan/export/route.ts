@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { generateBandingkanExport } from "@/lib/excel/exportBandingkan";
 import { hitungPerbandinganBatch } from "@/lib/standarisasi/bandingkan";
+import { hitungPerubahanData } from "@/lib/standarisasi/perubahanData";
 
 // Route Handler tidak ikut dilindungi layout: wajib cek login sendiri.
 export async function GET(req: Request) {
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   const hasil = await hitungPerbandinganBatch(prisma, Number(a), Number(b));
   if (!hasil) return NextResponse.json({ error: "Batch tidak ditemukan." }, { status: 404 });
 
-  const buffer = await generateBandingkanExport(hasil);
+  const buffer = await generateBandingkanExport(hasil, await hitungPerubahanData(prisma, Number(a), Number(b)));
   const namaBerkas = `Bandingkan_${hasil.labelA}_ke_${hasil.labelB}.xlsx`.replace(/\s+/g, "_");
   return new NextResponse(new Uint8Array(buffer), {
     headers: {

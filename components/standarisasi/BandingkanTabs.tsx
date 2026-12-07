@@ -3,10 +3,13 @@
 import { useState } from "react";
 
 import type { PegawaiRingkas } from "@/lib/domain/bandingkanBatch";
+import type { PerubahanPegawai } from "@/lib/domain/perubahanData";
 import { nipUtamaAnomali } from "@/lib/domain/bandingkanBatch";
 import type { AnomaliTampil } from "@/lib/standarisasi/bandingkan";
 
 import { simpanCatatanPerubahan } from "@/app/(app)/bandingkan/actions";
+
+import { PerubahanDataTab } from "./PerubahanDataTab";
 
 export type { AnomaliTampil };
 
@@ -227,6 +230,7 @@ export function BandingkanTabs({
   orangHilang,
   nipAnomali,
   catatanTersimpan,
+  perubahan = [],
 }: {
   batchAId: number;
   batchBId: number;
@@ -234,8 +238,10 @@ export function BandingkanTabs({
   orangHilang: PegawaiRingkas[];
   nipAnomali: AnomaliTampil[];
   catatanTersimpan: { kategori: string; nipUtama: string; alasan: string }[];
+  /** perubahan data pegawai yang ada di kedua bulan (golongan, pendidikan, jabatan, dst.) */
+  perubahan?: PerubahanPegawai[];
 }) {
-  const [tab, setTab] = useState<"baru" | "hilang" | "anomali">("baru");
+  const [tab, setTab] = useState<"baru" | "hilang" | "anomali" | "perubahan">("baru");
 
   const catatanMap = new Map(catatanTersimpan.map((c) => [`${c.kategori}::${c.nipUtama}`, c.alasan]));
 
@@ -269,6 +275,7 @@ export function BandingkanTabs({
           onClick={() => setTab("anomali")}
           label={`NIP Anomali (${nipAnomali.length})`}
         />
+        <TabButton active={tab === "perubahan"} onClick={() => setTab("perubahan")} label={`Perubahan Data (${perubahan.length})`} />
       </div>
       {tab === "baru" && (
         <TabelPegawai
@@ -293,6 +300,7 @@ export function BandingkanTabs({
       {tab === "anomali" && (
         <TabelAnomali data={nipAnomali} batchAId={batchAId} batchBId={batchBId} catatanMap={catatanMap} />
       )}
+      {tab === "perubahan" && <PerubahanDataTab data={perubahan} />}
     </div>
   );
 }
