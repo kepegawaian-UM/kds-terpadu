@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { IdentitasBaruMassal } from "@/components/standarisasi/IdentitasBaruMassal";
 import { TombolKecualikan } from "@/components/standarisasi/TombolTindakan";
 import { ALASAN_LABEL, type AlasanBarisBermasalah } from "@/lib/constants";
 import { prisma } from "@/lib/db";
 import type { RawNominatifRow } from "@/lib/excel/types";
 import { namaBulan } from "@/lib/laporan/periode";
+import { cariKandidatBaruMassal } from "@/lib/standarisasi/massal";
 
 import { kecualikanBarisAksi } from "../../actions";
 
@@ -21,6 +23,8 @@ export default async function ReviewListPage({ params }: { params: Promise<{ id:
 
   const total = await prisma.barisBermasalah.count({ where: { uploadBatchId: batchId, status: "Menunggu" } });
   const daftar = await prisma.barisBermasalah.findMany({ where: { uploadBatchId: batchId, status: "Menunggu" }, orderBy: { dibuatPada: "asc" }, take: MAKS_TAMPIL });
+  const adaIdentitas = await prisma.barisBermasalah.count({ where: { uploadBatchId: batchId, status: "Menunggu", alasanUtama: "IdentitasEksternalPerluVerifikasi" } });
+  const massal = adaIdentitas > 0 ? await cariKandidatBaruMassal(prisma, batchId) : { bisa: [], perluManual: [] };
 
   return (
     <div className="space-y-6">
@@ -33,6 +37,8 @@ export default async function ReviewListPage({ params }: { params: Promise<{ id:
         </h1>
         <p className="text-sm text-slate-500">{total.toLocaleString("id-ID")} baris menunggu penyelesaian manual.</p>
       </div>
+
+      <IdentitasBaruMassal key={massal.bisa.map((b) => b.barisId).join(",")} batchId={batchId} bisa={massal.bisa} jumlahManual={massal.perluManual.length} />
 
       {daftar.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Tidak ada baris yang perlu direview.</div>

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { type HasilBaruMassal, tandaiIdentitasBaruMassal } from "@/lib/standarisasi/massal";
 import { type RingkasanStandarisasi, periksaStandarisasi, simpanStandarisasi } from "@/lib/standarisasi/proses";
 import { type HasilTindakan, hapusKamus, hapusPegawaiBulan, kecualikanBaris } from "@/lib/standarisasi/tindakan";
 import { BerkasMemuatKolomLain, KesalahanUpload } from "@/lib/upload/konstanta";
@@ -76,6 +77,23 @@ async function pengguna() {
   return sesi?.user ? { id: sesi.user.id ?? null, nama: sesi.user.name ?? "Admin" } : null;
 }
 const SESI_HABIS: HasilTindakan = { ok: false, error: "Sesi login sudah habis, silakan masuk ulang." };
+
+/** Tetapkan banyak Akademisi Luar ber-NIP placeholder sebagai pegawai baru sekaligus (kelayakan dihitung ulang di server). */
+export async function identitasBaruMassalAksi(batchId: number, barisIds: string[]): Promise<{ ok: true; hasil: HasilBaruMassal } | { ok: false; error: string }> {
+  const p = await pengguna();
+  if (!p) return { ok: false, error: "Sesi login sudah habis, silakan masuk ulang." };
+  if (!Array.isArray(barisIds) || barisIds.length === 0 || barisIds.length > 1000 || barisIds.some((id) => typeof id !== "string")) return { ok: false, error: "Pilihan tidak valid." };
+  try {
+    const hasil = await tandaiIdentitasBaruMassal(prisma, batchId, barisIds, p);
+    revalidatePath(`/standarisasi/${batchId}`);
+    revalidatePath(`/standarisasi/${batchId}/review`);
+    revalidatePath("/standarisasi");
+    return { ok: true, hasil };
+  } catch (e) {
+    console.error("Identitas massal gagal:", e);
+    return { ok: false, error: e instanceof Error ? e.message : "Gagal memproses. Tidak ada data yang diubah." };
+  }
+}
 
 export async function kecualikanBarisAksi(batchId: number, barisId: string, permanen: boolean): Promise<HasilTindakan> {
   const p = await pengguna();
