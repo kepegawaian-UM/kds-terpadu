@@ -87,7 +87,7 @@ export function FormUploadStandarisasi({ bulanAwal, tahunAwal }: { bulanAwal: nu
         </div>
         <div className="mt-5 max-w-md">
           <UnggahBerkas saatSelesai={periksa} nonaktif={!mengisi || sibuk} />
-          <p className="mt-1 text-xs text-slate-500">Maksimal 12 MB. Berkas diperiksa dulu tanpa menyimpan apa pun; Anda memutuskan setelah melihat ringkasannya.</p>
+          <p className="mt-1 text-xs text-slate-500">Maks 12 MB</p>
         </div>
       </div>
 
@@ -116,7 +116,7 @@ export function Tinjauan({
       <h2 className="text-base font-semibold text-slate-900">
         Hasil pemeriksaan — {NAMA_BULAN[bulan]} {tahun}
       </h2>
-      <p className="text-sm text-slate-500">Belum ada yang disimpan. Periksa ringkasan ini, lalu pilih Simpan atau Batal.</p>
+      <p className="text-sm text-slate-500">Belum disimpan.</p>
 
       {perluKonfirmasi && (
         <div role="alert" className="space-y-2 rounded-lg border-2 border-red-500 bg-red-50 p-4 text-sm text-red-900">

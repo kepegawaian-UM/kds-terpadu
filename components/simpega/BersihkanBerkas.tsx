@@ -128,7 +128,7 @@ export function BersihkanBerkas() {
             <p className="mt-2">
               <strong>Dibuang:</strong> {tahap.laporan.kolomDibuang.join(", ") || "-"}
             </p>
-            <p className="mt-2 text-xs text-slate-500">Hasil baca berkas bersih sudah dicek identik dengan berkas asli. Unggah hanya berkas _bersih; berkas asli tidak berubah.</p>
+            <p className="mt-2 text-xs text-slate-500">Unggah hanya berkas _bersih.</p>
           </details>
         </div>
       )}

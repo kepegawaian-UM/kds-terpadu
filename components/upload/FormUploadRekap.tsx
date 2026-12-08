@@ -71,10 +71,9 @@ export function FormUploadRekap({ bulanAwal, tahunAwal }: { bulanAwal: number; t
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <p className="text-sm text-slate-600">Gunakan template resmi supaya kolom terbaca dengan benar oleh sistem.</p>
+        <div className="mb-5 flex justify-end">
           <a href="/rekap-kehadiran/upload/template" className="whitespace-nowrap text-sm text-blue-700 underline">
-            Unduh Template
+            Unduh template
           </a>
         </div>
 
@@ -96,16 +95,11 @@ export function FormUploadRekap({ bulanAwal, tahunAwal }: { bulanAwal: number; t
         <div className="mt-4 max-w-md">
           <label htmlFor="up-sheet" className="block text-sm font-medium">Nama sheet (opsional)</label>
           <input id="up-sheet" type="text" className={kotak} value={namaSheet} onChange={(e) => setNamaSheet(e.target.value)} placeholder="mis. V-Lama" maxLength={100} disabled={!mengisi} />
-          <p className="mt-1 text-xs text-slate-500">
-            Kosongkan jika berkas hanya berisi satu sheet data. Isi bila berkas berupa workbook dengan banyak sheet: hanya sheet bernama ini yang dibaca.
-          </p>
         </div>
 
         <div className="mt-5 max-w-md">
           <UnggahBerkas saatSelesai={periksa} nonaktif={!mengisi || sibuk} />
-          <p className="mt-1 text-xs text-slate-500">
-            Maksimal 12 MB. Berkas diperiksa dulu tanpa menyimpan apa pun; Anda memutuskan setelah melihat ringkasannya.
-          </p>
+          <p className="mt-1 text-xs text-slate-500">Maks 12 MB</p>
         </div>
       </div>
 
@@ -134,7 +128,7 @@ function Tinjauan({ r, bulan, tahun, sibuk, konfirmasi, saatKonfirmasi, namaFile
       <h2 className="text-base font-semibold text-slate-900">
         Hasil pemeriksaan — {NAMA_BULAN[bulan]} {tahun}
       </h2>
-      <p className="text-sm text-slate-500">Belum ada yang disimpan. Periksa ringkasan ini, lalu pilih Simpan atau Batal.</p>
+      <p className="text-sm text-slate-500">Belum disimpan.</p>
 
       {salahBulan && (
         <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -151,7 +145,6 @@ function Tinjauan({ r, bulan, tahun, sibuk, konfirmasi, saatKonfirmasi, namaFile
 
       <p className="text-sm text-slate-700">
         <b>{angka(r.akanDiganti)}</b> pegawai sudah punya absensi {NAMA_BULAN[bulan]} {tahun} dan datanya akan <b>DIGANTI</b>; <b>{angka(r.akanBaru)}</b> pegawai ditambahkan baru.
-        Koreksi Absensi yang aktif diterapkan ulang otomatis setelah disimpan.
       </p>
 
       <PanelAnomali anomali={r.anomali} total={r.anomaliTotal} dikonfirmasi={konfirmasi} saatKonfirmasi={saatKonfirmasi} namaBerkas={namaFile} />
@@ -159,16 +152,16 @@ function Tinjauan({ r, bulan, tahun, sibuk, konfirmasi, saatKonfirmasi, namaFile
       {kegagalan.length > 0 && <TabelCatatan judul="Baris yang akan dilewati" baris={kegagalan} kelas="text-slate-800" />}
       {kegagalan.some((c) => c.alasan.includes("lebih awal dari TMT")) && (
         <p className="text-sm text-slate-700">
-          Ada baris yang ditolak karena bulan absensinya lebih awal dari TMT. Kalau TMT di SIMPEGA keliru, tetapkan TMT yang benar di{" "}
+          Baris ditolak karena sebelum TMT. Bila TMT keliru, perbaiki di{" "}
           <Link href="/koreksi-pegawai" className="text-blue-700 underline">
             Koreksi Pegawai
           </Link>
-          , lalu periksa ulang berkas ini.
+          , lalu periksa ulang.
         </p>
       )}
       {peringatan.length > 0 && <TabelCatatan judul="Peringatan (baris tetap diproses)" baris={peringatan} kelas="text-amber-700" potongAwalan />}
       {r.catatanTotal > r.catatan.length && (
-        <p className="text-xs text-slate-500">Menampilkan {angka(r.catatan.length)} dari {angka(r.catatanTotal)} catatan; daftar lengkap tersedia di halaman hasil setelah disimpan.</p>
+        <p className="text-xs text-slate-500">Menampilkan {angka(r.catatan.length)} dari {angka(r.catatanTotal)} catatan.</p>
       )}
 
       <div className="flex items-center gap-3 pt-2">

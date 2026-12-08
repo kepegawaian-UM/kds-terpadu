@@ -62,13 +62,13 @@ export function ImporKoreksi() {
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold uppercase text-slate-500">Impor Massal dari Excel</h2>
         <a href="/koreksi-rekap/template" download className="whitespace-nowrap text-sm text-blue-700 underline">
-          Unduh Template
+          Unduh template
         </a>
       </div>
 
       <div className="max-w-md">
         <UnggahBerkas saatSelesai={periksa} nonaktif={tahap.jenis !== "isi" || sibuk} />
-        <p className="mt-1 text-xs text-slate-500">Maks 2.000 baris. Setelah unggah Anda melihat pratinjau per baris dan harus konfirmasi dulu; belum ada yang tersimpan sebelum itu.</p>
+        <p className="mt-1 text-xs text-slate-500">Maks 2.000 baris</p>
       </div>
 
       {galat && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{galat}</div>}

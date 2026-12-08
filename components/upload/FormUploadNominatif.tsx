@@ -62,13 +62,10 @@ export function FormUploadNominatif({ bulanAwal, tahunAwal }: { bulanAwal: numbe
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <p className="text-sm text-slate-600">
-            Berkas mencerminkan <b>seluruh</b> pegawai aktif pada bulan itu: pegawai yang tidak ada di berkas dianggap tidak aktif bulan tersebut.
-          </p>
+        <div className="mb-5 flex justify-end">
           {/* unduhan berkas dari Route Handler, bukan halaman: <Link> tidak cocok */}
           <a href="/nominatif/upload/template" download className="whitespace-nowrap text-sm text-blue-700 underline">
-            Unduh Template
+            Unduh template
           </a>
         </div>
 
@@ -90,12 +87,11 @@ export function FormUploadNominatif({ bulanAwal, tahunAwal }: { bulanAwal: numbe
         <div className="mt-4 max-w-md">
           <label htmlFor="nom-sheet" className="block text-sm font-medium">Nama sheet (opsional)</label>
           <input id="nom-sheet" type="text" className={kotak} value={namaSheet} onChange={(e) => setNamaSheet(e.target.value)} maxLength={100} disabled={!mengisi} />
-          <p className="mt-1 text-xs text-slate-500">Kosongkan jika berkas hanya berisi satu sheet data.</p>
         </div>
 
         <div className="mt-5 max-w-md">
           <UnggahBerkas saatSelesai={periksa} nonaktif={!mengisi || sibuk} />
-          <p className="mt-1 text-xs text-slate-500">Maksimal 12 MB. Berkas diperiksa dulu tanpa menyimpan apa pun; Anda memutuskan setelah melihat ringkasannya.</p>
+          <p className="mt-1 text-xs text-slate-500">Maks 12 MB</p>
         </div>
       </div>
 
@@ -121,7 +117,7 @@ function Tinjauan({ r, bulan, tahun, sibuk, saatSimpan, saatBatal }: { r: Ringka
       <h2 className="text-base font-semibold text-slate-900">
         Hasil pemeriksaan — {NAMA_BULAN[bulan]} {tahun}
       </h2>
-      <p className="text-sm text-slate-500">Belum ada yang disimpan. Periksa ringkasan ini, lalu pilih Simpan atau Batal.</p>
+      <p className="text-sm text-slate-500">Belum disimpan.</p>
 
       {banyakHilang && r.pembanding && (
         <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -152,7 +148,7 @@ function Tinjauan({ r, bulan, tahun, sibuk, saatSimpan, saatBatal }: { r: Ringka
       {kegagalan.length > 0 && <TabelCatatan judul="Baris yang akan dilewati" baris={kegagalan} kelas="text-slate-800" />}
       {peringatan.length > 0 && <TabelCatatan judul="Peringatan (baris tetap diproses)" baris={peringatan} kelas="text-amber-700" potongAwalan />}
       {r.catatanTotal > r.catatan.length && (
-        <p className="text-xs text-slate-500">Menampilkan {angka(r.catatan.length)} dari {angka(r.catatanTotal)} catatan; daftar lengkap tersedia di halaman hasil setelah disimpan.</p>
+        <p className="text-xs text-slate-500">Menampilkan {angka(r.catatan.length)} dari {angka(r.catatanTotal)} catatan.</p>
       )}
 
       <div className="flex items-center gap-3 pt-2">
