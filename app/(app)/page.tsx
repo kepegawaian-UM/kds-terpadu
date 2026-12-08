@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { dataDashboard } from "@/lib/laporan/dashboard";
 import { tahunNominatif } from "@/lib/laporan/nominatif";
 import { NAMA_BULAN, namaBulan } from "@/lib/laporan/periode";
+import { singkatSemua } from "@/lib/laporan/singkatUnit";
 
 
 const HIJAU = "#1d443a";
@@ -148,7 +149,7 @@ export default async function RingkasanPage({
                         </div>
                         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                           <GrafikBatang judul={j.judulUtama} labels={x.chartDistribusiUtama.labels} data={x.chartDistribusiUtama.data} warna={HIJAU} />
-                          <GrafikBatang judul="Sebaran unit induk (6 terbesar)" labels={x.chartSebaranUnit.labels} data={x.chartSebaranUnit.data} warna={EMAS} />
+                          <GrafikBatang judul="Sebaran unit induk (6 terbesar)" labels={singkatSemua(x.chartSebaranUnit.labels)} data={x.chartSebaranUnit.data} warna={EMAS} />
                           <GrafikBatang judul="Golongan" labels={x.chartGolongan.labels} data={x.chartGolongan.data} warna={HIJAU} />
                           <GrafikBatang judul="Pendidikan terakhir" labels={x.chartPendidikan.labels} data={x.chartPendidikan.data} warna={EMAS} />
                         </div>
@@ -180,7 +181,7 @@ export default async function RingkasanPage({
                       ))}
                     </div>
                     <GrafikBatang judul={`Total per kategori izin (tahun ${d.tahunKinerja})`} labels={k.chartKategoriIzin.labels} data={k.chartKategoriIzin.data} warna={HIJAU} tinggi={320} />
-                    <GrafikBatang judul="Unit dengan Tanpa Keterangan (TK) tertinggi" labels={k.chartUnitTk.labels} data={k.chartUnitTk.data} warna={MERAH} />
+                    <GrafikBatang judul="Unit dengan Tanpa Keterangan (TK) tertinggi" labels={singkatSemua(k.chartUnitTk.labels)} data={k.chartUnitTk.data} warna={MERAH} />
                     <GrafikTren bulanLabel={k.chartTren.bulanLabel} series={k.chartTren.series} />
                   </>
                 ),

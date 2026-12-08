@@ -51,6 +51,12 @@ export async function daftarNominatif(
   }));
 }
 
+/** Akademisi Luar UM dipindah ke paling bawah daftar (urutan nama di dalam tiap kelompok tetap): tampilan halaman Nominatif saja, bukan paritas KDS2. */
+export function akademisiLuarTerakhir<T extends { jenis: string | null }>(baris: readonly T[]): T[] {
+  const luar = (b: T) => b.jenis === "Akademisi Luar UM";
+  return [...baris.filter((b) => !luar(b)), ...baris.filter(luar)];
+}
+
 export type DetailNominatif = {
   id: number;
   nip: string;

@@ -4,7 +4,7 @@ import { TabelNominatif } from "@/components/laporan/TabelNominatif";
 import { BidangPeriode, FormLaporan } from "@/components/laporan/FormLaporan";
 import { KepalaHalaman, tombolSekunder, tombolUtama } from "@/components/laporan/KepalaHalaman";
 import { prisma } from "@/lib/db";
-import { daftarNominatif, namaFileNominatif, tahunNominatif } from "@/lib/laporan/nominatif";
+import { akademisiLuarTerakhir, daftarNominatif, namaFileNominatif, tahunNominatif } from "@/lib/laporan/nominatif";
 import { resolveBulanTahun } from "@/lib/laporan/periode";
 
 
@@ -15,7 +15,9 @@ export default async function NominatifPage({
 }) {
   const sp = await searchParams;
   const [bulan, tahun] = await resolveBulanTahun(prisma, sp);
-  const [baris, daftarTahun] = await Promise.all([daftarNominatif(prisma, bulan, tahun), tahunNominatif(prisma)]);
+  const [semuaBaris, daftarTahun] = await Promise.all([daftarNominatif(prisma, bulan, tahun), tahunNominatif(prisma)]);
+  // Akademisi Luar UM di paling bawah (urutan nama di dalam tiap kelompok tetap): bukan fokus analisis dan namanya sering memuat tanda "-"
+  const baris = akademisiLuarTerakhir(semuaBaris);
 
 
   return (
