@@ -22,18 +22,6 @@ const JENIS = [
 
 const kotak = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm";
 
-function Lencana({ sudah }: { sudah: boolean }) {
-  return (
-    <span
-      className={`rounded-full px-2 py-1 text-xs font-semibold ${
-        sudah ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"
-      }`}
-    >
-      {sudah ? "Sudah" : "Belum"}
-    </span>
-  );
-}
-
 export default async function RingkasanPage({
   searchParams,
 }: {
@@ -45,95 +33,106 @@ export default async function RingkasanPage({
   const tabAwal = sp.tab === "kinerja" ? "kinerja" : "pegawai";
   const kinerja = d.dashboardKinerja;
 
-  const kartuAtas: { label: string; nilai: number; ikon: string; catatan?: string }[] = [
-    { label: "Total Dosen", nilai: d.jumlahPerJenis.DSN, ikon: "school" },
-    { label: "Total Tendik", nilai: d.jumlahPerJenis.TDK, ikon: "briefcase" },
-    {
-      label: "Total Akademisi Luar UM",
-      nilai: d.jumlahPerJenis.AKL,
-      ikon: "globe",
-    },
+  const infoData = (nama: string, x: { bulan: number; tahun: number; diunggah: string | null } | null) => (
+    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">
+      {nama}:{" "}
+      {x ? (
+        <>
+          <strong className="font-medium text-slate-800">
+            {namaBulan(x.bulan)} {x.tahun}
+          </strong>
+          {x.diunggah ? <> · diunggah {x.diunggah}</> : null}
+        </>
+      ) : (
+        "belum ada"
+      )}
+    </span>
+  );
+  const strip = [
+    { label: "Dosen", nilai: d.jumlahPerJenis.DSN, ikon: "school", redup: false },
+    { label: "Tendik", nilai: d.jumlahPerJenis.TDK, ikon: "briefcase", redup: false },
+    // Akademisi Luar di luar cakupan analisis tim: tetap ditampilkan tetapi redup
+    { label: "Akademisi Luar UM", nilai: d.jumlahPerJenis.AKL, ikon: "globe", redup: true },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-slate-900">Ringkasan</h1>
-        <p className="text-sm text-slate-500">
-          {d.bulanTerbaru && d.tahunTerbaru ? (
-            <>
-              Data Nominatif terakhir:{" "}
-              <strong>
-                {namaBulan(d.bulanTerbaru)} {d.tahunTerbaru}
-              </strong>
-            </>
-          ) : (
-            "Belum ada snapshot Nominatif yang diupload."
-          )}
-        </p>
+        <div className="flex flex-wrap gap-2">
+          {infoData("Nominatif", d.nominatifTerakhir)}
+          {infoData("Absensi", d.rekapTerakhir)}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kartuAtas.map((k) => (
-          <div key={k.label} className="rounded-xl border border-slate-200 bg-white p-6">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-sidebar">
+      <div className="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {strip.map((k) => (
+          <div key={k.label} className="flex items-center gap-3 px-4 py-3">
+            <span className={k.redup ? "text-slate-400" : "text-sidebar"}>
               <Ikon nama={k.ikon} kelas="h-5 w-5" />
+            </span>
+            <div>
+              <div className="text-xs text-slate-500">{k.label}</div>
+              <div className={`text-xl font-semibold leading-tight ${k.redup ? "text-slate-500" : "text-sidebar"}`}>{k.nilai.toLocaleString("id-ID")}</div>
             </div>
-            <div className="text-sm text-slate-500">{k.label}</div>
-            <div className="mt-1 text-3xl font-bold text-sidebar">{k.nilai.toLocaleString("id-ID")}</div>
-            {k.catatan && <p className="mt-2 text-xs leading-snug text-slate-500">{k.catatan}</p>}
           </div>
         ))}
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-            <Ikon nama="check" kelas="h-5 w-5" />
-          </div>
-          <div className="mb-2 text-sm text-slate-500">Status Upload Bulan Ini</div>
-          {[
-            { nama: "Nominatif", sudah: d.nominatifSudahUpload, waktu: d.nominatifTerakhirDiupload },
-            { nama: "Absensi", sudah: d.rekapSudahUpload, waktu: d.rekapTerakhirDiupload },
-          ].map((u) => (
-            <div key={u.nama} className="mb-1">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-600">{u.nama}</span>
-                <Lencana sudah={u.sudah} />
-              </div>
-              {u.waktu && <div className="text-xs text-slate-400">{u.waktu}</div>}
-            </div>
-          ))}
-        </div>
       </div>
 
       <TabUtama
         tabAwal={tabAwal}
+        aksiPegawai={
+          d.bulanPegawai && d.tahunPegawai ? (
+            <FormOtomatis>
+              <input type="hidden" name="tab" value="pegawai" />
+              <input type="hidden" name="tahun_kinerja" value={d.tahunKinerja} />
+              <label className="flex items-center gap-1.5 text-sm text-slate-500">
+                Bulan
+                <select name="bulan_pegawai" defaultValue={d.bulanPegawai} className={kotak}>
+                  {NAMA_BULAN.slice(1).map((n, i) => (
+                    <option key={n} value={i + 1}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-1.5 text-sm text-slate-500">
+                Tahun
+                <select name="tahun_pegawai" defaultValue={d.tahunPegawai} className={kotak}>
+                  {tahunPilihan(d.tahunPegawai).map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </FormOtomatis>
+          ) : null
+        }
+        aksiKinerja={
+          <FormOtomatis>
+            <input type="hidden" name="tab" value="kinerja" />
+            {d.bulanPegawai && d.tahunPegawai && (
+              <>
+                <input type="hidden" name="bulan_pegawai" value={d.bulanPegawai} />
+                <input type="hidden" name="tahun_pegawai" value={d.tahunPegawai} />
+              </>
+            )}
+            <label className="flex items-center gap-1.5 text-sm text-slate-500">
+              Tahun
+              <select name="tahun_kinerja" defaultValue={d.tahunKinerja} className={kotak}>
+                {tahunPilihan(d.tahunKinerja).map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </FormOtomatis>
+        }
         panelPegawai={
           d.dashboardPegawai && d.bulanPegawai && d.tahunPegawai ? (
             <div className="space-y-4">
-              <FormOtomatis>
-                <input type="hidden" name="tab" value="pegawai" />
-                <input type="hidden" name="tahun_kinerja" value={d.tahunKinerja} />
-                <label className="flex items-center gap-1.5 text-sm text-slate-500">
-                  Bulan
-                  <select name="bulan_pegawai" defaultValue={d.bulanPegawai} className={kotak}>
-                    {NAMA_BULAN.slice(1).map((n, i) => (
-                      <option key={n} value={i + 1}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex items-center gap-1.5 text-sm text-slate-500">
-                  Tahun
-                  <select name="tahun_pegawai" defaultValue={d.tahunPegawai} className={kotak}>
-                    {tahunPilihan(d.tahunPegawai).map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </FormOtomatis>
-
               <TabBertingkat
                 tab={JENIS.map((j) => {
                   const x = d.dashboardPegawai![j.kode];
@@ -165,26 +164,6 @@ export default async function RingkasanPage({
         }
         panelKinerja={
           <div className="space-y-4">
-            <FormOtomatis>
-              <input type="hidden" name="tab" value="kinerja" />
-              {d.bulanPegawai && d.tahunPegawai && (
-                <>
-                  <input type="hidden" name="bulan_pegawai" value={d.bulanPegawai} />
-                  <input type="hidden" name="tahun_pegawai" value={d.tahunPegawai} />
-                </>
-              )}
-              <label className="flex items-center gap-1.5 text-sm text-slate-500">
-                Tahun
-                <select name="tahun_kinerja" defaultValue={d.tahunKinerja} className={kotak}>
-                  {tahunPilihan(d.tahunKinerja).map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </FormOtomatis>
-
             <TabBertingkat
               tab={[
                 { kode: "SEMUA", label: "Semua", k: kinerja },

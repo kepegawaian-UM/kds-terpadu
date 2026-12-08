@@ -29,16 +29,13 @@ export function Ikon({ nama, kelas = "h-4 w-4" }: { nama: string; kelas?: string
   );
 }
 
-/** Kartu ringkasan satu angka (KPI): ikon, label, nilai (+ akhiran %), nilai teks lebih kecil. */
+/** Kotak angka ringkas (KPI): label kecil di atas, nilai (+ akhiran %) di bawah; sengaja rendah supaya grafik langsung terlihat. */
 export function KartuKpi({ kpi }: { kpi: Kpi }) {
   const nilai = typeof kpi.value === "number" ? kpi.value.toLocaleString("id-ID") : kpi.value;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6">
-      <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-sidebar">
-        <Ikon nama={kpi.icon} />
-      </div>
+    <div className="rounded-lg bg-slate-50 px-3 py-2">
       <div className="text-xs text-slate-500">{kpi.label}</div>
-      <div className={`${kpi.teks ? "text-base" : "text-2xl"} mt-1 font-bold text-slate-900`}>
+      <div className={`${kpi.teks ? "text-sm" : "text-lg"} font-semibold leading-tight text-slate-900`}>
         {nilai}
         {kpi.suffix ?? ""}
       </div>

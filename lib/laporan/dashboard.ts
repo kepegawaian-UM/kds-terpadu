@@ -401,6 +401,14 @@ export async function dataDashboard(
     select: { uploadBatch: { select: { diunggahPada: true } } },
   });
 
+  // Data TERAKHIR yang masuk (tambahan Terpadu; bukan status "bulan ini"): bulan data dan waktu unggah, untuk ditampilkan di judul Ringkasan.
+  const [nominatifTerakhirBaris, rekapTerakhirBaris] = await Promise.all([
+    db.nominatifBulanan.findFirst({ orderBy: [{ tahun: "desc" }, { bulan: "desc" }, { id: "desc" }], select: { bulan: true, tahun: true, uploadBatch: { select: { diunggahPada: true } } } }),
+    db.rekapKehadiranBulanan.findFirst({ orderBy: [{ tahun: "desc" }, { bulan: "desc" }, { id: "desc" }], select: { bulan: true, tahun: true, uploadBatch: { select: { diunggahPada: true } } } }),
+  ]);
+  const infoTerakhir = (r: { bulan: number; tahun: number; uploadBatch: { diunggahPada: Date | null } } | null) =>
+    r ? { bulan: r.bulan, tahun: r.tahun, diunggah: formatWaktuWib(r.uploadBatch.diunggahPada) } : null;
+
   const { bulanPegawai, tahunPegawai, tahunKinerja } = periodeDashboard(params, terbaru, sekarang);
 
   return {
@@ -411,6 +419,8 @@ export async function dataDashboard(
     nominatifTerakhirDiupload: formatWaktuWib(nominatifIni?.uploadBatch.diunggahPada),
     rekapSudahUpload: rekapIni !== null,
     rekapTerakhirDiupload: formatWaktuWib(rekapIni?.uploadBatch.diunggahPada),
+    nominatifTerakhir: infoTerakhir(nominatifTerakhirBaris),
+    rekapTerakhir: infoTerakhir(rekapTerakhirBaris),
     bulanPegawai,
     tahunPegawai,
     dashboardPegawai: bulanPegawai !== null && tahunPegawai !== null ? await dashboardPegawai(db, bulanPegawai, tahunPegawai) : null,

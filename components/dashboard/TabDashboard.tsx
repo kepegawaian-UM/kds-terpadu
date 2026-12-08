@@ -44,23 +44,31 @@ export function TabUtama({
   tabAwal,
   panelPegawai,
   panelKinerja,
+  aksiPegawai,
+  aksiKinerja,
 }: {
   tabAwal: "pegawai" | "kinerja";
   panelPegawai: ReactNode;
   panelKinerja: ReactNode;
+  /** filter yang tampil sebaris dengan daftar tab (rata kanan), sesuai tab yang aktif */
+  aksiPegawai?: ReactNode;
+  aksiKinerja?: ReactNode;
 }) {
   const [tab, setTab] = useState<"pegawai" | "kinerja">(tabAwal);
   return (
     <div className="space-y-4">
-      <DaftarTab
-        ukuran="besar"
-        aktif={tab}
-        pilih={setTab}
-        daftar={[
-          { kode: "pegawai", label: "Dashboard Pegawai" },
-          { kode: "kinerja", label: "Dashboard Kinerja" },
-        ]}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <DaftarTab
+          ukuran="besar"
+          aktif={tab}
+          pilih={setTab}
+          daftar={[
+            { kode: "pegawai", label: "Dashboard Pegawai" },
+            { kode: "kinerja", label: "Dashboard Kinerja" },
+          ]}
+        />
+        {tab === "pegawai" ? aksiPegawai : aksiKinerja}
+      </div>
       <div role="tabpanel" hidden={tab !== "pegawai"}>
         {panelPegawai}
       </div>

@@ -51,4 +51,10 @@ describe.skipIf(!ada)("Dashboard Kinerja per jenis", () => {
     const lagi = await dataDashboard(prisma, { bulan_pegawai: "12", tahun_pegawai: "2026" });
     expect(lagi.dashboardPegawai!.TDK.total).toBe(0); // tendik berunit UA-179 tetap dikecualikan (perilaku KDS2)
   });
+
+  it("info data terakhir: bulan Nominatif dan Absensi terbaru yang masuk (bukan status bulan berjalan)", async () => {
+    const d = await dataDashboard(prisma, {});
+    expect(d.nominatifTerakhir).toMatchObject({ bulan: 12, tahun: 2026 });
+    expect(d.rekapTerakhir).toMatchObject({ bulan: 3, tahun: 2026 });
+  });
 });
