@@ -52,9 +52,8 @@ export function IdentitasBaruMassal({ batchId, bisa, jumlahManual }: { batchId: 
       <div>
         <h2 className="text-sm font-semibold text-slate-900">Konfirmasi identitas Akademisi Luar baru ({bisa.length} orang)</h2>
         <p className="mt-1 text-xs text-slate-700">
-          Nama-nama ini belum pernah ada di riwayat Akademisi Luar dan tidak mirip siapa pun di sana, jadi hampir pasti orang baru. Menekan tombol di bawah menetapkannya sebagai
-          pegawai baru (NIP placeholder dipakai sebagai identitas permanen dan dicatat di Kamus supaya bulan depan tidak diminta lagi), lalu barisnya langsung masuk Nominatif bila
-          datanya lengkap. Buang centang pada nama yang meragukan. {jumlahManual > 0 && <b>{jumlahManual} nama lain mirip orang lama atau kembar: putuskan satu per satu di tabel bawah.</b>}
+          Belum ada di riwayat dan tidak mirip siapa pun: hampir pasti orang baru. Disimpan sebagai pegawai baru (dicatat di Kamus), lalu masuk Nominatif bila datanya lengkap.
+          Buang centang pada yang meragukan. {jumlahManual > 0 && <b>{jumlahManual} nama lain mirip orang lama atau kembar: putuskan satu per satu di tabel bawah.</b>}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3 text-sm">

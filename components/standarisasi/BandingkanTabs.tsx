@@ -150,7 +150,7 @@ function TabelAnomali({
   if (data.length === 0) {
     return (
       <p className="p-6 text-center text-sm text-slate-500">
-        Tidak ada anomali NIP terdeteksi (duplikat dalam 1 batch, atau NIP berubah antar batch dgn kemiripan nama ≥ 70%).
+        Tidak ada anomali NIP.
       </p>
     );
   }
