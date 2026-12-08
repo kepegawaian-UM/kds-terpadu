@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { type HasilBaruMassal, tandaiIdentitasBaruMassal } from "@/lib/standarisasi/massal";
+import { type HasilProsesUlang, prosesUlangReview } from "@/lib/standarisasi/prosesUlang";
 import { type RingkasanStandarisasi, periksaStandarisasi, simpanStandarisasi } from "@/lib/standarisasi/proses";
 import { type HasilTindakan, hapusKamus, hapusPegawaiBulan, kecualikanBaris } from "@/lib/standarisasi/tindakan";
 import { BerkasMemuatKolomLain, KesalahanUpload } from "@/lib/upload/konstanta";
@@ -91,6 +92,23 @@ export async function identitasBaruMassalAksi(batchId: number, barisIds: string[
     return { ok: true, hasil };
   } catch (e) {
     console.error("Identitas massal gagal:", e);
+    return { ok: false, error: e instanceof Error ? e.message : "Gagal memproses. Tidak ada data yang diubah." };
+  }
+}
+
+/** Klasifikasi ulang semua baris Review batch dengan master dan Kamus terbaru; yang kini dikenali langsung masuk Nominatif. */
+export async function prosesUlangReviewAksi(batchId: number): Promise<{ ok: true; hasil: HasilProsesUlang } | { ok: false; error: string }> {
+  const p = await pengguna();
+  if (!p) return { ok: false, error: "Sesi login sudah habis, silakan masuk ulang." };
+  if (!Number.isInteger(batchId)) return { ok: false, error: "Batch tidak valid." };
+  try {
+    const hasil = await prosesUlangReview(prisma, batchId, p);
+    revalidatePath(`/standarisasi/${batchId}`);
+    revalidatePath(`/standarisasi/${batchId}/review`);
+    revalidatePath("/standarisasi");
+    return { ok: true, hasil };
+  } catch (e) {
+    console.error("Proses ulang Review gagal:", e);
     return { ok: false, error: e instanceof Error ? e.message : "Gagal memproses. Tidak ada data yang diubah." };
   }
 }

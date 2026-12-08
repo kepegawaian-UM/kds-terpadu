@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { IdentitasBaruMassal } from "@/components/standarisasi/IdentitasBaruMassal";
+import { ProsesUlangReview } from "@/components/standarisasi/ProsesUlangReview";
 import { TombolKecualikan } from "@/components/standarisasi/TombolTindakan";
 import { ALASAN_LABEL, type AlasanBarisBermasalah } from "@/lib/constants";
 import { prisma } from "@/lib/db";
@@ -37,6 +38,8 @@ export default async function ReviewListPage({ params }: { params: Promise<{ id:
         </h1>
         <p className="text-sm text-slate-500">{total.toLocaleString("id-ID")} baris menunggu penyelesaian manual.</p>
       </div>
+
+      <ProsesUlangReview batchId={batchId} jumlah={total - adaIdentitas} />
 
       <IdentitasBaruMassal key={massal.bisa.map((b) => b.barisId).join(",")} batchId={batchId} bisa={massal.bisa} jumlahManual={massal.perluManual.length} />
 

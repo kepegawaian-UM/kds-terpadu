@@ -291,7 +291,7 @@ export function ResolveForm({
               ))}
             </select>
             <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-              <input type="checkbox" name="ingatStatus" />
+              <input type="checkbox" name="ingatStatus" defaultChecked />
               Ingat status ini untuk nilai Status Pegawai mentah yang sama bulan berikutnya
             </label>
           </div>
@@ -311,7 +311,7 @@ export function ResolveForm({
               ))}
             </select>
             <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-              <input type="checkbox" name="ingatGolongan" />
+              <input type="checkbox" name="ingatGolongan" defaultChecked />
               Ingat golongan ini untuk teks Golongan Pangkat mentah yang sama bulan berikutnya
             </label>
           </div>
@@ -345,7 +345,7 @@ export function ResolveForm({
               }
             />
             <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-              <input type="checkbox" name="ingatJabatan" />
+              <input type="checkbox" name="ingatJabatan" defaultChecked />
               {raw.jabatanFungsionalRaw.trim()
                 ? "Ingat jabatan ini untuk teks Jabatan Fungsional mentah yang sama bulan berikutnya"
                 : `Kolom Jabatan Fungsional kosong di file sumber - ingat jabatan ini KHUSUS untuk NIP ${raw.nip} (bukan untuk semua orang yang kolomnya kosong), sampai file sumber mengisi kolom ini sendiri`}
@@ -433,7 +433,7 @@ export function ResolveForm({
                 </p>
               </div>
               <label className="flex items-center gap-2 text-xs text-slate-500">
-                <input type="checkbox" name="ingatJabatanTambahan" />
+                <input type="checkbox" name="ingatJabatanTambahan" defaultChecked />
                 Ingat resolusi ini (SEMUA jabatan tambahan di bawah: role + unit/prodi + status) untuk
                 teks Jabatan Tambahan mentah yang sama bulan berikutnya
               </label>
@@ -480,7 +480,7 @@ export function ResolveForm({
           options={master.unitAsal.map((u) => ({ value: u.kode, label: u.nama }))}
         />
         <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-          <input type="checkbox" name="ingatUnit" />
+          <input type="checkbox" name="ingatUnit" defaultChecked />
           Ingat unit kerja ini untuk nilai mentah yang sama bulan berikutnya
         </label>
       </div>
