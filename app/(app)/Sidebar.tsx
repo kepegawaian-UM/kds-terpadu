@@ -24,7 +24,6 @@ const IKON = {
   orang: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 4-6 8-6s8 2 8 6",
   dosen: "M12 4L2 9l10 5 10-5z M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5",
   tendik: "M4 8h16v11H4z M9 8V5h6v3 M4 13h16",
-  orangCek: "M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21c0-4 3-6 7-6 M15 17l2 2 4-4",
   status: "M3 12h4l3-8 4 16 3-8h4",
 } as const;
 
@@ -38,7 +37,6 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
       { href: "/standarisasi", label: "Standarisasi", ikon: IKON.standarisasi },
       { href: "/bandingkan", label: "Bandingkan Batch", ikon: IKON.bandingkan },
       { href: "/nominatif", label: "Nominatif", ikon: IKON.daftar },
-      { href: "/koreksi-pegawai", label: "Koreksi Pegawai", ikon: IKON.orangCek },
     ],
   },
   {

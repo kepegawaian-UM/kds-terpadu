@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -156,6 +157,15 @@ function Tinjauan({ r, bulan, tahun, sibuk, konfirmasi, saatKonfirmasi, namaFile
       <PanelAnomali anomali={r.anomali} total={r.anomaliTotal} dikonfirmasi={konfirmasi} saatKonfirmasi={saatKonfirmasi} namaBerkas={namaFile} />
 
       {kegagalan.length > 0 && <TabelCatatan judul="Baris yang akan dilewati" baris={kegagalan} kelas="text-slate-800" />}
+      {kegagalan.some((c) => c.alasan.includes("lebih awal dari TMT")) && (
+        <p className="text-sm text-slate-700">
+          Ada baris yang ditolak karena bulan absensinya lebih awal dari TMT. Kalau TMT di SIMPEGA keliru, tetapkan TMT yang benar di{" "}
+          <Link href="/koreksi-pegawai" className="text-blue-700 underline">
+            Koreksi Pegawai
+          </Link>
+          , lalu periksa ulang berkas ini.
+        </p>
+      )}
       {peringatan.length > 0 && <TabelCatatan judul="Peringatan (baris tetap diproses)" baris={peringatan} kelas="text-amber-700" potongAwalan />}
       {r.catatanTotal > r.catatan.length && (
         <p className="text-xs text-slate-500">Menampilkan {angka(r.catatan.length)} dari {angka(r.catatanTotal)} catatan; daftar lengkap tersedia di halaman hasil setelah disimpan.</p>
