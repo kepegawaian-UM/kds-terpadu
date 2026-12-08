@@ -69,6 +69,14 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
 
 const SEMUA_HREF = NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.href));
 
+/** Yang menyala hanya alamat paling spesifik (mis. /nominatif/upload tidak ikut menyalakan /nominatif). */
+function itemAktif(item: NavItem, pathname: string): boolean {
+  return item.exact ? pathname === item.href : pathname.startsWith(item.href) && !SEMUA_HREF.some((h) => h.length > item.href.length && h !== "/" && pathname.startsWith(h));
+}
+
+/** Label kelompok yang berisi halaman aktif (kelompok tanpa label tidak dihitung); kosong bila tidak ada. */
+const kelompokAktif = (pathname: string) => NAV_SECTIONS.find((sec) => sec.label && sec.items.some((i) => itemAktif(i, pathname)))?.label ?? "";
+
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/);
   const first = parts[0]?.[0] ?? "";
@@ -95,15 +103,16 @@ export function Sidebar({
     setTerbuka(false);
   }
 
-  // kelompok menu bisa dilipat; semua terbuka kecuali "Jarang dipakai"
-  const [tertutup, setTertutup] = useState<Set<string>>(() => new Set(["Jarang dipakai"]));
-  const ubahKelompok = (label: string) =>
-    setTertutup((s) => {
-      const baru = new Set(s);
-      if (baru.has(label)) baru.delete(label);
-      else baru.add(label);
-      return baru;
-    });
+  // Kelompok menu berupa akordeon: membuka satu kelompok otomatis melipat yang lain. Awalnya yang terbuka kelompok berisi halaman aktif;
+  // pindah halaman membuka kelompok halaman barunya (disesuaikan saat render, bukan di effect).
+  const [dibuka, setDibuka] = useState(() => kelompokAktif(pathname) || NAV_SECTIONS.find((sec) => sec.label)?.label || "");
+  const [jalurKelompok, setJalurKelompok] = useState(pathname);
+  if (jalurKelompok !== pathname) {
+    setJalurKelompok(pathname);
+    const baru = kelompokAktif(pathname);
+    if (baru) setDibuka(baru);
+  }
+  const ubahKelompok = (label: string) => setDibuka((sekarang) => (sekarang === label ? "" : label));
 
   useEffect(() => {
     if (!terbuka) return;
@@ -158,13 +167,7 @@ export function Sidebar({
 
       <nav className="flex-1 space-y-3 overflow-y-auto px-3 py-2">
         {NAV_SECTIONS.map((section) => {
-          const aktifDi = (item: NavItem) =>
-            item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href) && !SEMUA_HREF.some((h) => h.length > item.href.length && h !== "/" && pathname.startsWith(h));
-          const adaAktif = section.items.some(aktifDi);
-          // kelompok yang berisi halaman aktif tidak pernah tampak tertutup
-          const buka = !section.label || !tertutup.has(section.label) || adaAktif;
+          const buka = !section.label || dibuka === section.label;
           return (
             <div key={section.label || "atas"}>
               {section.label && (
@@ -181,7 +184,7 @@ export function Sidebar({
               {buka && (
                 <ul className={`grid gap-2 ${section.label ? "mt-1.5 grid-cols-2" : "grid-cols-1"}`}>
                   {section.items.map((item) => {
-                    const active = aktifDi(item);
+                    const active = itemAktif(item, pathname);
                     return (
                       <li key={item.href}>
                         <Link
