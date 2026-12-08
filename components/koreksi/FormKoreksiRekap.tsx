@@ -180,7 +180,7 @@ export function FormKoreksiRekap({ komponen, tujuan, awal }: { komponen: { kode:
           </h3>
           {pratinjau.baris.length === 0 ? (
             <p className="text-sm text-slate-500">
-              NIP ini belum punya Absensi pada bulan yang tercakup. Koreksi tetap bisa disimpan dan akan berlaku saat absensi bulan itu diunggah.
+              Belum ada Absensi pada bulan yang tercakup. Koreksi berlaku saat absensinya diunggah.
             </p>
           ) : (
             <>
@@ -213,8 +213,7 @@ export function FormKoreksiRekap({ komponen, tujuan, awal }: { komponen: { kode:
                 </tbody>
               </table>
               <p className="text-xs text-slate-500">
-                Bulan &quot;Sebagian&quot; (periode mulai/selesai di tengah bulan) sengaja tidak diubah karena sumber hanya punya total bulanan; gunakan koreksi jenis &quot;Angka per bulan&quot; untuk bulan itu.
-                Bulan yang punya koreksi angka aktif tidak diubah oleh koreksi periode.
+                Bulan &quot;Sebagian&quot; dan bulan dengan koreksi angka aktif tidak diubah oleh koreksi periode.
               </p>
             </>
           )}

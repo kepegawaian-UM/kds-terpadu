@@ -392,9 +392,7 @@ export function ResolveForm({
                   }}
                 />
                 <p className="mt-1 text-xs text-slate-500">
-                  Tidak ada di daftar? Ketik nama lengkapnya lalu pilih &quot;+ Tambah...&quot; -
-                  role baru ini HANYA tersimpan di tool ini, ingat untuk tambahkan juga ke master
-                  SIMPEGA kalau memang jabatan resmi.
+                  Tidak ada di daftar? Ketik nama lengkap lalu pilih &quot;+ Tambah...&quot;. Hanya tersimpan di aplikasi ini; tambahkan juga ke master SIMPEGA.
                 </p>
               </div>
               <div>
@@ -429,7 +427,7 @@ export function ResolveForm({
                   ))}
                 </select>
                 <p className="mt-1 text-xs text-slate-500">
-                  Tidak ada sinyalnya di data sumber - selalu perlu dipilih manual.
+                  Selalu dipilih manual.
                 </p>
               </div>
               <label className="flex items-center gap-2 text-xs text-slate-500">

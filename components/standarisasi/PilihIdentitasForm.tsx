@@ -22,11 +22,8 @@ export function PilihIdentitasForm({
       <div>
         <h2 className="text-sm font-semibold text-slate-900">Verifikasi Identitas — {nama}</h2>
         <p className="mt-1 text-xs text-slate-600">
-          NIP <code className="rounded bg-white px-1 py-0.5">{nipPlaceholder}</code> ini dibuat
-          otomatis oleh SIMPEGA sendiri (bukan NIP pemerintah asli) untuk Akademisi Luar UM, dan{" "}
-          <strong>tidak stabil antar bulan</strong> — orang yang sama bisa mendapat NIP berbeda
-          tiap kali data ditarik ulang dari SIMPEGA. Konfirmasi dulu identitasnya di bawah supaya
-          riwayat orang ini tidak terputus-putus tiap bulan.
+          NIP <code className="rounded bg-white px-1 py-0.5">{nipPlaceholder}</code> dibuat otomatis oleh SIMPEGA dan{" "}
+          <strong>tidak stabil antar bulan</strong>. Konfirmasi identitas agar riwayatnya tidak terputus.
         </p>
       </div>
 

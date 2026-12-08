@@ -149,7 +149,7 @@ export function TambahTargetBaru({
         </button>
       </div>
       <p className="text-xs text-slate-500">
-        Data baru HANYA tersimpan di tool ini, ingat untuk menambahkannya juga ke master SIMPEGA/KDS2 kalau resmi.
+        Hanya tersimpan di aplikasi ini; tambahkan juga ke master SIMPEGA/KDS2 bila resmi.
       </p>
     </div>
   );

@@ -21,8 +21,7 @@ export default async function TambahPegawaiPage() {
         <h1 className="text-xl font-semibold text-slate-900">Tambah Pegawai (Manual)</h1>
       </div>
       <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
-        Untuk pegawai baru sebelum berkas Nominatif Bulanan resmi siap. Data masuk sebagai snapshot bulan berjalan (<b>{namaBulan(bulan)} {tahun}</b>).
-        Bila berkas resmi bulan ini nanti diunggah, barisnya akan tertimpa. Penambahan ini tercatat di audit log.
+        Snapshot bulan berjalan (<b>{namaBulan(bulan)} {tahun}</b>). Tertimpa bila berkas resmi bulan ini diunggah; tercatat di audit log.
       </p>
       <FormTambahPegawai
         opsi={{

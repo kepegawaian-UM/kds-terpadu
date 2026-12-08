@@ -22,7 +22,7 @@ const namaTampil = () => screen.queryAllByRole("row").slice(1).map((r) => within
 describe("PerubahanDataTab", () => {
   it("menampilkan ringkasan per bidang (hanya yang punya perubahan) dan semua pegawai", () => {
     render(<PerubahanDataTab data={data} />);
-    const tombol = screen.getAllByRole("button").map((b) => b.textContent);
+    const tombol = screen.getAllByRole("button").map((b) => b.textContent!).filter((t) => /: \d+$/.test(t)); // tombol urut (Nama, dst.) tidak dihitung
     expect(tombol).toEqual(["Golongan/pangkat: 1", "Pendidikan terakhir: 1", "Unit kerja: 1", "Jabatan tambahan: 1"]);
     expect(namaTampil()).toEqual(["Ani", "Budi", "Citra"]);
     expect(screen.getByText("Perlu dicek")).toBeTruthy(); // hanya Budi (pendidikan turun)

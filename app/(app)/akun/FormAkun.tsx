@@ -38,7 +38,7 @@ export function FormSandi() {
     <form action={aksi} className="space-y-3 rounded-xl border border-slate-200 bg-white p-6" key={hasil?.ok ? "selesai" : "isi"}>
       <h2 className="text-base font-semibold text-slate-900">Ganti kata sandi</h2>
       <p className="text-sm text-slate-500">
-        Minimal 12 karakter, memuat huruf dan angka, tidak memuat bagian email, dan berbeda dari yang lama. Simpan di pengelola kata sandi, bukan di berkas atau chat.
+        Min. 12 karakter, huruf dan angka, tanpa bagian email, beda dari yang lama.
       </p>
       <div>
         <label htmlFor="akun-lama" className="block text-sm font-medium">Kata sandi saat ini</label>

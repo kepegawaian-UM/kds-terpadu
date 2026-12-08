@@ -87,7 +87,7 @@ export function PilihanMassal({ kandidat, maks, tahun, minTk, keaktifan, jenis, 
             </table>
           </div>
           <p className="text-xs text-slate-500">
-            Diurutkan dari TK terbanyak{bulan ? ` (TK dan persentase dihitung pada ${NAMA_BULAN[bulan]} saja; dokumen cetak dan Excel tetap memuat rincian setahun)` : ""}. TK = tidak ada rekam presensi pada data sumber (belum tentu tidak hadir); periksa dulu sebelum dijadikan dasar tindak lanjut. Angka sudah memperhitungkan koreksi admin.
+            Diurutkan dari TK terbanyak{bulan ? ` (TK dan persentase dihitung pada ${NAMA_BULAN[bulan]} saja; dokumen cetak dan Excel tetap memuat rincian setahun)` : ""}. TK = tanpa rekam presensi di sumber (belum tentu tidak hadir). Angka sudah memuat koreksi.
             {kandidat.length > maks && ` Lebih dari ${maks} pegawai: hanya ${maks} teratas yang tercentang otomatis.`}
           </p>
         </>
