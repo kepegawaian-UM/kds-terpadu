@@ -16,17 +16,17 @@ const adaTautan = (href: string) => document.querySelector(`a[href="${href}"]`) 
 
 describe("Sidebar akordeon", () => {
   it("awalnya hanya kelompok halaman aktif yang terbuka; membuka kelompok lain melipat yang sebelumnya; klik lagi melipat", () => {
-    jalur.nilai = "/nominatif"; // kelompok 2
+    jalur.nilai = "/rekap-kehadiran/bulanan"; // kelompok Absensi
     tampil();
-    expect(adaTautan("/nominatif")).toBe(true);
+    expect(adaTautan("/rekap-kehadiran/upload")).toBe(true);
     expect(adaTautan("/bersihkan")).toBe(false);
     expect(adaTautan("/statistik/dosen")).toBe(false);
 
-    fireEvent.click(screen.getByRole("button", { name: /3\. Laporan/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Statistik/ }));
     expect(adaTautan("/statistik/dosen")).toBe(true);
-    expect(adaTautan("/nominatif")).toBe(false);
+    expect(adaTautan("/rekap-kehadiran/upload")).toBe(false);
 
-    fireEvent.click(screen.getByRole("button", { name: /3\. Laporan/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Statistik/ }));
     expect(adaTautan("/statistik/dosen")).toBe(false);
     expect(adaTautan("/")).toBe(true); // Ringkasan tanpa kelompok selalu tampil
   });
@@ -35,6 +35,6 @@ describe("Sidebar akordeon", () => {
     jalur.nilai = "/";
     tampil();
     expect(adaTautan("/bersihkan")).toBe(true);
-    expect(adaTautan("/nominatif")).toBe(false);
+    expect(adaTautan("/rekap-kehadiran/upload")).toBe(false);
   });
 });

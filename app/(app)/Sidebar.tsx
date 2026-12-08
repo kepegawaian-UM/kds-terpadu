@@ -28,43 +28,38 @@ const IKON = {
   status: "M3 12h4l3-8 4 16 3-8h4",
 } as const;
 
-// Urutan mengikuti alur kerja bulanan: masukkan data -> periksa -> laporan. Yang jarang dipakai ada di bawah.
+// Dikelompokkan menurut jenis data (Nominatif, Absensi, Statistik, Sistem); urutan di dalam kelompok mengikuti alur kerja bulanan.
 const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   { label: "", items: [{ href: "/", label: "Ringkasan", ikon: IKON.ringkasan, exact: true }] },
   {
-    label: "1. Masukkan data bulan baru",
+    label: "Nominatif",
     items: [
       { href: "/bersihkan", label: "Bersihkan Berkas", ikon: IKON.bersihkan },
       { href: "/standarisasi", label: "Standarisasi", ikon: IKON.standarisasi },
       { href: "/bandingkan", label: "Bandingkan Batch", ikon: IKON.bandingkan },
+      { href: "/nominatif", label: "Nominatif", ikon: IKON.daftar },
+      { href: "/koreksi-pegawai", label: "Koreksi Pegawai", ikon: IKON.orangCek },
+    ],
+  },
+  {
+    label: "Absensi",
+    items: [
       { href: "/rekap-kehadiran/upload", label: "Upload Absensi", ikon: IKON.unggah },
       { href: "/koreksi-rekap", label: "Koreksi Absensi", ikon: IKON.koreksi },
-    ],
-  },
-  {
-    label: "2. Periksa hasilnya",
-    items: [
       { href: "/rekap-kehadiran/belum-upload", label: "Belum Ada Absensi", ikon: IKON.belum },
-      { href: "/nominatif", label: "Nominatif", ikon: IKON.daftar },
       { href: "/rekap-kehadiran/bulanan", label: "Absensi Bulanan", ikon: IKON.kalender },
-    ],
-  },
-  {
-    label: "3. Laporan",
-    items: [
       { href: "/rekap-kehadiran/tahunan", label: "Absensi Tahunan", ikon: IKON.grafik },
       { href: "/rekap-kehadiran/individual", label: "Absensi Pegawai", ikon: IKON.orang },
+    ],
+  },
+  {
+    label: "Statistik",
+    items: [
       { href: "/statistik/dosen", label: "Statistik Dosen", ikon: IKON.dosen },
       { href: "/statistik/tendik", label: "Statistik Tendik", ikon: IKON.tendik },
     ],
   },
-  {
-    label: "Jarang dipakai",
-    items: [
-      { href: "/koreksi-pegawai", label: "Koreksi Pegawai", ikon: IKON.orangCek },
-      { href: "/status", label: "Status Sistem", ikon: IKON.status },
-    ],
-  },
+  { label: "Sistem", items: [{ href: "/status", label: "Status Sistem", ikon: IKON.status }] },
 ];
 
 const SEMUA_HREF = NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.href));
