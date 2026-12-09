@@ -413,21 +413,7 @@ export async function dataBeranda(db: Db, sekarang: Date = new Date()) {
   const { terbaru, jumlahPerJenis, jumlahPerJenisSebelumnya } = await jumlahPerJenisTerbaru(db);
   const { tahunKinerja } = periodeDashboard({}, terbaru, sekarang);
   const kinerja = await dashboardKinerja(db, tahunKinerja);
-
-  // Tren untuk mini-grafik: jumlah per jenis pada (maks.) 12 snapshot terakhir, dan TK per bulan yang sudah ada Absensinya (bulan tanpa data dilewati, bukan dianggap nol).
-  const gabung = await db.nominatifBulanan.groupBy({ by: ["tahun", "bulan", "jenisPegawaiKode"], _count: { _all: true } });
-  const periode = [...new Set(gabung.map((g) => g.tahun * 12 + g.bulan - 1))].sort((a, b) => a - b).slice(-12);
-  const trenJumlah: Record<string, { label: string; nilai: number }[]> = { DSN: [], TDK: [], AKL: [] };
-  for (const idx of periode) {
-    const label = `${NAMA_BULAN[(idx % 12) + 1].slice(0, 3)} ${Math.floor(idx / 12)}`;
-    for (const j of Object.keys(trenJumlah)) {
-      trenJumlah[j].push({ label, nilai: gabung.find((g) => g.tahun * 12 + g.bulan - 1 === idx && g.jenisPegawaiKode === j)?._count._all ?? 0 });
-    }
-  }
-  const bulanAda = new Set((await db.rekapKehadiranBulanan.findMany({ where: { tahun: tahunKinerja }, distinct: ["bulan"], select: { bulan: true } })).map((r) => r.bulan));
-  const tk = kinerja.chartTren.series.find((s) => s.kode === "TK");
-  const trenTk = tk ? tk.data.map((nilai, i) => ({ label: `${NAMA_BULAN[i + 1].slice(0, 3)} ${tahunKinerja}`, nilai, bulan: i + 1 })).filter((t) => bulanAda.has(t.bulan)).map(({ label, nilai }) => ({ label, nilai })) : [];
-  return { terbaru, jumlahPerJenis, jumlahPerJenisSebelumnya, tahunKinerja, kpiKinerja: kinerja.kpi, trenJumlah, trenTk };
+  return { terbaru, jumlahPerJenis, jumlahPerJenisSebelumnya, tahunKinerja, kpiKinerja: kinerja.kpi };
 }
 
 /** Halaman Dashboard Pegawai: hanya yang dibutuhkan sisi Nominatif (tanpa menghitung Kinerja). */

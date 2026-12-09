@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { InfoData } from "@/components/dashboard/InfoData";
-import { Sparkline } from "@/components/dashboard/Sparkline";
 import { Ikon } from "@/components/dashboard/KartuKpi";
 import { prisma } from "@/lib/db";
 import { dataBeranda, dataInfoTerakhir } from "@/lib/laporan/dashboard";
@@ -95,7 +94,6 @@ export default async function RingkasanPage({ searchParams }: { searchParams: Pr
                   </div>
                   <div className={`text-xl font-semibold leading-tight ${j.redup ? "text-slate-500" : "text-sidebar"}`}>{angka(nilai)}</div>
                   {s && <div className={`text-xs ${s.d === 0 ? "text-slate-400" : s.kelas}`}>{s.d === 0 ? "tetap" : s.teks.replace(" dari bulan lalu", "")}</div>}
-                  <Sparkline titik={d.trenJumlah[j.kode] ?? []} kelas={`mt-1 ${j.redup ? "text-slate-400" : "text-sidebar"}`} />
                 </div>
               );
             })}
@@ -129,7 +127,6 @@ export default async function RingkasanPage({ searchParams }: { searchParams: Pr
                   {typeof x.k?.value === "number" ? angka(x.k.value) : (x.k?.value ?? "-")}
                   {x.k?.suffix ?? ""}
                 </div>
-                {x.label === "Total TK setahun" && <Sparkline titik={d.trenTk} warna="#dc2626" kelas="mt-1" />}
               </div>
             ))}
           </div>
