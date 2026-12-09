@@ -2,7 +2,8 @@
 import { GrafikBatang } from "@/components/dashboard/GrafikBatang";
 import { GrafikTren } from "@/components/dashboard/GrafikTren";
 import { Ikon, KartuKpi } from "@/components/dashboard/KartuKpi";
-import { KartuJenis, PenyediaPanelDetail } from "@/components/dashboard/PanelDetail";
+import { KartuJenis, KartuKpiKlik, PenyediaPanelDetail } from "@/components/dashboard/PanelDetail";
+import { saringanKpi } from "@/lib/laporan/ringkasanKpi";
 import { TabBertingkat, TabUtama } from "@/components/dashboard/TabDashboard";
 import { FormOtomatis } from "@/components/laporan/FormOtomatis";
 import { prisma } from "@/lib/db";
@@ -17,9 +18,9 @@ const EMAS = "#d1ab68";
 const MERAH = "#dc2626";
 
 const JENIS = [
-  { kode: "DSN", label: "Dosen", judulUtama: "Jabatan fungsional" },
-  { kode: "TDK", label: "Tendik", judulUtama: "Status kepegawaian" },
-  { kode: "AKL", label: "Akademisi Luar UM", judulUtama: "Kategori akademisi luar" },
+  { kode: "DSN", label: "Dosen", judulUtama: "Jabatan fungsional", dimensiUtama: "jabatanDosen" },
+  { kode: "TDK", label: "Tendik", judulUtama: "Status kepegawaian", dimensiUtama: "status" },
+  { kode: "AKL", label: "Akademisi Luar UM", judulUtama: "Kategori akademisi luar", dimensiUtama: "kategori" },
 ] as const;
 
 const kotak = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm";
@@ -159,15 +160,16 @@ export default async function RingkasanPage({
                     isi: (
                       <>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                          {x.kpi.map((k) => (
-                            <KartuKpi key={k.label} kpi={k} />
-                          ))}
+                          {x.kpi.map((k) => {
+                            const sar = saringanKpi(j.kode, k, x.chartDistribusiUtama.labels);
+                            return sar ? <KartuKpiKlik key={k.label} kpi={k} saringan={sar} bulan={d.bulanPegawai!} tahun={d.tahunPegawai!} /> : <KartuKpi key={k.label} kpi={k} />;
+                          })}
                         </div>
                         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                          <GrafikBatang judul={j.judulUtama} labels={x.chartDistribusiUtama.labels} data={x.chartDistribusiUtama.data} warna={HIJAU} />
-                          <GrafikBatang judul="Sebaran unit induk (6 terbesar)" labels={singkatSemua(x.chartSebaranUnit.labels)} data={x.chartSebaranUnit.data} warna={EMAS} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, kunci: x.chartSebaranUnit.labels }} />
-                          <GrafikBatang judul="Golongan" labels={x.chartGolongan.labels} data={x.chartGolongan.data} warna={HIJAU} />
-                          <GrafikBatang judul="Pendidikan terakhir" labels={x.chartPendidikan.labels} data={x.chartPendidikan.data} warna={EMAS} />
+                          <GrafikBatang judul={j.judulUtama} labels={x.chartDistribusiUtama.labels} data={x.chartDistribusiUtama.data} warna={HIJAU} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, dimensi: j.dimensiUtama }} />
+                          <GrafikBatang judul="Sebaran unit induk (6 terbesar)" labels={singkatSemua(x.chartSebaranUnit.labels)} data={x.chartSebaranUnit.data} warna={EMAS} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, dimensi: "unitInduk", kunci: x.chartSebaranUnit.labels }} />
+                          <GrafikBatang judul="Golongan" labels={x.chartGolongan.labels} data={x.chartGolongan.data} warna={HIJAU} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, dimensi: "golongan" }} />
+                          <GrafikBatang judul="Pendidikan terakhir" labels={x.chartPendidikan.labels} data={x.chartPendidikan.data} warna={EMAS} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, dimensi: "pendidikan" }} />
                         </div>
                       </>
                     ),

@@ -54,7 +54,7 @@ describe("panel detail Ringkasan", () => {
     );
     expect(screen.getByText("▲ 2")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Lihat detail Dosen" }));
-    expect(aksi).toHaveBeenCalledWith({ jenis: "DSN", bulan: 12, tahun: 2026 });
+    expect(aksi).toHaveBeenCalledWith({ saringan: { jenis: "DSN" }, bulan: 12, tahun: 2026 });
     await waitFor(() => expect(screen.getByText("Dosen · Fakultas Teknik")).toBeTruthy());
     expect(screen.getByText("Ani")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Buka daftar lengkap" }).getAttribute("href")).toBe(detail.urlDaftar);
@@ -66,12 +66,12 @@ describe("panel detail Ringkasan", () => {
     aksi.mockResolvedValue({ ok: true, detail });
     render(
       <PenyediaPanelDetail>
-        <GrafikBatang judul="Sebaran" labels={["FT"]} data={[12]} warna="#000" detail={{ jenis: "DSN", bulan: 12, tahun: 2026, kunci: ["Fakultas Teknik"] }} />
+        <GrafikBatang judul="Sebaran" labels={["FT"]} data={[12]} warna="#000" detail={{ jenis: "DSN", bulan: 12, tahun: 2026, dimensi: "unitInduk", kunci: ["Fakultas Teknik"] }} />
       </PenyediaPanelDetail>
     );
     expect(screen.getByText(/klik batang untuk detail/)).toBeTruthy();
     instansi[0].config.options.onClick!({}, [{ index: 0 }]);
-    await waitFor(() => expect(aksi).toHaveBeenCalledWith({ jenis: "DSN", unitInduk: "Fakultas Teknik", bulan: 12, tahun: 2026 }));
+    await waitFor(() => expect(aksi).toHaveBeenCalledWith({ saringan: { jenis: "DSN", dasarGrafik: true, unitInduk: "Fakultas Teknik" }, bulan: 12, tahun: 2026 }));
   });
 
   it("galat dari server ditampilkan sebagai peringatan", async () => {

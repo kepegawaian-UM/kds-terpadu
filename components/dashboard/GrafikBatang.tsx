@@ -3,7 +3,19 @@
 import Chart from "chart.js/auto";
 import { useEffect, useRef } from "react";
 
+import { KATEGORI_LAINNYA, type SaringanRingkasan } from "@/lib/laporan/ringkasanDetail";
+
 import { useBukaDetail } from "./KonteksDetail";
+
+export type DimensiGrafik = "unitInduk" | "golongan" | "pendidikan" | "status" | "jabatanDosen" | "kategori";
+
+/** Pembatas saringan dari satu batang: nilai = nama lengkap/kode batang itu (bukan label singkat). */
+export function saringanBatang(jenis: string, dimensi: DimensiGrafik, nilai: string): SaringanRingkasan {
+  const dasar: SaringanRingkasan = { jenis, dasarGrafik: true };
+  if (dimensi === "jabatanDosen") return { ...dasar, jabatanDosen: [nilai] };
+  if (dimensi === "kategori") return { ...dasar, kategori: nilai === "Lainnya" ? KATEGORI_LAINNYA : nilai };
+  return { ...dasar, [dimensi]: nilai };
+}
 
 /** Grafik batang horizontal (seperti dashboard KDS2). Dibuat di klien; dibersihkan saat dilepas. */
 export function GrafikBatang({
@@ -19,16 +31,18 @@ export function GrafikBatang({
   data: number[];
   warna: string;
   tinggi?: number;
-  /** bila ada: klik batang membuka panel detail untuk jenis ini dan unit induk = kunci[indeks] (nama lengkap, bukan label singkat) */
-  detail?: { jenis: string; bulan: number; tahun: number; kunci: string[] };
+  /** bila ada: klik batang membuka panel detail untuk jenis ini dengan pembatas `dimensi` = kunci[indeks] (atau label bila kunci tidak diberikan) */
+  detail?: { jenis: string; bulan: number; tahun: number; dimensi: DimensiGrafik; kunci?: string[] };
 }) {
   const kanvas = useRef<HTMLCanvasElement>(null);
   const buka = useBukaDetail();
   const bukaRef = useRef(buka);
   const detailRef = useRef(detail);
+  const labelRef = useRef(labels);
   useEffect(() => {
     bukaRef.current = buka;
     detailRef.current = detail;
+    labelRef.current = labels;
   });
   const bisaKlik = Boolean(detail && buka);
 
@@ -49,8 +63,8 @@ export function GrafikBatang({
         onClick: (_e, aktif) => {
           const d = detailRef.current;
           if (!d || !bukaRef.current || aktif.length === 0) return;
-          const unitInduk = d.kunci[aktif[0].index];
-          if (unitInduk) bukaRef.current({ jenis: d.jenis, unitInduk, bulan: d.bulan, tahun: d.tahun });
+          const nilai = (d.kunci ?? labelRef.current)[aktif[0].index];
+          if (nilai) bukaRef.current({ saringan: saringanBatang(d.jenis, d.dimensi, nilai), bulan: d.bulan, tahun: d.tahun });
         },
         scales: {
           x: { beginAtZero: true, ticks: { precision: 0 } },

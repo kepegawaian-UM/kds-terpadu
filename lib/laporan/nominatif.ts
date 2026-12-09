@@ -10,7 +10,7 @@ import { type DasarRemunerasi, dasarRemunerasi } from "@/lib/domain/dasarRemuner
 import { HEADER_TEMPLATE_NOMINATIF } from "@/lib/upload/templateNominatif";
 
 import { formatTanggal } from "./format";
-import { type SaringanRingkasan, whereRingkasan } from "./ringkasanDetail";
+import { lengkapiSaringan, type SaringanRingkasan, whereRingkasan } from "./ringkasanDetail";
 import { buatNamaFile } from "./namaFile";
 import { namaBulan } from "./periode";
 import { urutkanMenurutNama } from "./urutNama";
@@ -42,7 +42,7 @@ export async function daftarNominatif(
   saringan?: SaringanRingkasan | null
 ): Promise<BarisNominatif[]> {
   const rows = await db.nominatifBulanan.findMany({
-    where: saringan ? whereRingkasan(saringan, bulan, tahun) : { bulan, tahun },
+    where: saringan ? whereRingkasan(await lengkapiSaringan(db, saringan, bulan, tahun), bulan, tahun) : { bulan, tahun },
     select: { id: true, pegawaiNip: true, nama: true, jenisPegawai: { select: { nama: true } }, unitAsal: { select: { nama: true } } },
   });
   return urutkanMenurutNama(rows).map((r) => ({

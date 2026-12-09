@@ -4,8 +4,9 @@ import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { Ikon } from "@/components/dashboard/KartuKpi";
+import type { Kpi } from "@/lib/laporan/dashboard";
 import { detailRingkasanAksi } from "@/app/(app)/ringkasanAksi";
-import type { DetailRingkasan } from "@/lib/laporan/ringkasanDetail";
+import { type DetailRingkasan, labelSaringan, type SaringanRingkasan } from "@/lib/laporan/ringkasanDetail";
 
 import { KonteksDetail, type PermintaanDetail, useBukaDetail } from "./KonteksDetail";
 
@@ -27,7 +28,7 @@ export function PenyediaPanelDetail({ children }: { children: ReactNode }) {
 
   const buka = useCallback((p: PermintaanDetail) => {
     const no = ++urutan.current;
-    setK({ jenis: "muat", judul: p.unitInduk ? `${p.unitInduk}` : "Memuat…" });
+    setK({ jenis: "muat", judul: labelSaringan(p.saringan) });
     detailRingkasanAksi(p)
       .then((h) => {
         if (no !== urutan.current) return; // permintaan lebih baru sudah menggantikan
@@ -139,7 +140,7 @@ export function KartuJenis({
   return (
     <button
       type="button"
-      onClick={() => buka?.({ jenis, bulan, tahun })}
+      onClick={() => buka?.({ saringan: { jenis }, bulan, tahun })}
       className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none"
       aria-label={`Lihat detail ${label}`}
     >
@@ -151,6 +152,26 @@ export function KartuJenis({
         <span className={`block text-xl font-semibold leading-tight ${redup ? "text-slate-500" : "text-sidebar"}`}>{angka(nilai)}</span>
         {s && <span className={`block text-xs ${s.d === 0 ? "text-slate-400" : s.kelas}`}>{s.d === 0 ? "tetap" : s.teks.replace(" dari bulan lalu", "")}</span>}
       </span>
+    </button>
+  );
+}
+
+/** Kotak KPI yang bisa diklik: membuka panel detail untuk pegawai yang dihitung oleh angka itu. */
+export function KartuKpiKlik({ kpi, saringan, bulan, tahun }: { kpi: Kpi; saringan: SaringanRingkasan; bulan: number; tahun: number }) {
+  const buka = useBukaDetail();
+  const nilai = typeof kpi.value === "number" ? kpi.value.toLocaleString("id-ID") : kpi.value;
+  return (
+    <button
+      type="button"
+      onClick={() => buka?.({ saringan: { ...saringan, keterangan: saringan.keterangan ?? kpi.label }, bulan, tahun })}
+      className="rounded-lg bg-slate-50 px-3 py-2 text-left transition-colors hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none"
+      aria-label={`Lihat detail ${kpi.label}`}
+    >
+      <div className="text-xs text-slate-500">{kpi.label}</div>
+      <div className={`${kpi.teks ? "text-sm" : "text-lg"} font-semibold leading-tight text-slate-900`}>
+        {nilai}
+        {kpi.suffix ?? ""}
+      </div>
     </button>
   );
 }
