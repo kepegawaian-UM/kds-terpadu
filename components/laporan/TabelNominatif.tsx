@@ -32,7 +32,7 @@ export function TabelNominatif({
 }: {
   baris: BarisNominatif[];
   namaFile: string;
-  urlExcel: string;
+  urlExcel?: string;
 }) {
   return (
     <TabelLaporan kolom={KOLOM} data={baris} kunciBaris={(b) => b.id} namaFile={namaFile} urlExcel={urlExcel} />

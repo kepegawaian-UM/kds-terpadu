@@ -13,6 +13,7 @@
 import type { PrismaClient } from "@prisma/client";
 
 import { kueriRencanaKustom } from "./kueri";
+import { bulanSebelum } from "./ringkasanDetail";
 import { bandingkanNama } from "./urutNama";
 import { bulanTahunSekarang, keInt, type Param, parameterTerisi } from "./periode";
 import { NAMA_BULAN } from "./periode";
@@ -389,6 +390,17 @@ export async function dataDashboard(
     for (const x of g) jumlahPerJenis[x.jenisPegawaiKode] = x._count._all;
   }
 
+  // Bulan sebelum snapshot terbaru (untuk selisih di kartu Ringkasan); null bila bulan itu tidak punya snapshot (tambahan Terpadu)
+  let jumlahPerJenisSebelumnya: Record<string, number> | null = null;
+  if (terbaru) {
+    const [bs, ts] = bulanSebelum(terbaru.bulan, terbaru.tahun);
+    const g = await db.nominatifBulanan.groupBy({ by: ["jenisPegawaiKode"], where: { bulan: bs, tahun: ts }, _count: { _all: true } });
+    if (g.length > 0) {
+      jumlahPerJenisSebelumnya = { DSN: 0, TDK: 0, AKL: 0 };
+      for (const x of g) jumlahPerJenisSebelumnya[x.jenisPegawaiKode] = x._count._all;
+    }
+  }
+
   const [bulanIni, tahunIni] = bulanTahunSekarang(sekarang);
   const nominatifIni = await db.nominatifBulanan.findFirst({
     where: { bulan: bulanIni, tahun: tahunIni },
@@ -413,6 +425,7 @@ export async function dataDashboard(
 
   return {
     jumlahPerJenis,
+    jumlahPerJenisSebelumnya,
     bulanTerbaru: terbaru?.bulan ?? null,
     tahunTerbaru: terbaru?.tahun ?? null,
     nominatifSudahUpload: nominatifIni !== null,

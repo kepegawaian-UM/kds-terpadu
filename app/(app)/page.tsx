@@ -2,6 +2,7 @@
 import { GrafikBatang } from "@/components/dashboard/GrafikBatang";
 import { GrafikTren } from "@/components/dashboard/GrafikTren";
 import { Ikon, KartuKpi } from "@/components/dashboard/KartuKpi";
+import { KartuJenis, PenyediaPanelDetail } from "@/components/dashboard/PanelDetail";
 import { TabBertingkat, TabUtama } from "@/components/dashboard/TabDashboard";
 import { FormOtomatis } from "@/components/laporan/FormOtomatis";
 import { prisma } from "@/lib/db";
@@ -50,13 +51,14 @@ export default async function RingkasanPage({
     </span>
   );
   const strip = [
-    { label: "Dosen", nilai: d.jumlahPerJenis.DSN, ikon: "school", redup: false },
-    { label: "Tendik", nilai: d.jumlahPerJenis.TDK, ikon: "briefcase", redup: false },
+    { kode: "DSN", label: "Dosen", nilai: d.jumlahPerJenis.DSN, ikon: "school", redup: false },
+    { kode: "TDK", label: "Tendik", nilai: d.jumlahPerJenis.TDK, ikon: "briefcase", redup: false },
     // Akademisi Luar di luar cakupan analisis tim: tetap ditampilkan tetapi redup
-    { label: "Akademisi Luar UM", nilai: d.jumlahPerJenis.AKL, ikon: "globe", redup: true },
+    { kode: "AKL", label: "Akademisi Luar UM", nilai: d.jumlahPerJenis.AKL, ikon: "globe", redup: true },
   ];
 
   return (
+    <PenyediaPanelDetail>
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-slate-900">Ringkasan</h1>
@@ -67,17 +69,31 @@ export default async function RingkasanPage({
       </div>
 
       <div className="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        {strip.map((k) => (
-          <div key={k.label} className="flex items-center gap-3 px-4 py-3">
-            <span className={k.redup ? "text-slate-400" : "text-sidebar"}>
-              <Ikon nama={k.ikon} kelas="h-5 w-5" />
-            </span>
-            <div>
-              <div className="text-xs text-slate-500">{k.label}</div>
-              <div className={`text-xl font-semibold leading-tight ${k.redup ? "text-slate-500" : "text-sidebar"}`}>{k.nilai.toLocaleString("id-ID")}</div>
+        {strip.map((k) =>
+          d.bulanTerbaru && d.tahunTerbaru ? (
+            <KartuJenis
+              key={k.kode}
+              label={k.label}
+              nilai={k.nilai}
+              sebelumnya={d.jumlahPerJenisSebelumnya ? (d.jumlahPerJenisSebelumnya[k.kode] ?? 0) : null}
+              ikon={k.ikon}
+              redup={k.redup}
+              jenis={k.kode}
+              bulan={d.bulanTerbaru}
+              tahun={d.tahunTerbaru}
+            />
+          ) : (
+            <div key={k.kode} className="flex items-center gap-3 px-4 py-3">
+              <span className={k.redup ? "text-slate-400" : "text-sidebar"}>
+                <Ikon nama={k.ikon} kelas="h-5 w-5" />
+              </span>
+              <div>
+                <div className="text-xs text-slate-500">{k.label}</div>
+                <div className={`text-xl font-semibold leading-tight ${k.redup ? "text-slate-500" : "text-sidebar"}`}>{k.nilai.toLocaleString("id-ID")}</div>
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        )}
       </div>
 
       <TabUtama
@@ -149,7 +165,7 @@ export default async function RingkasanPage({
                         </div>
                         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                           <GrafikBatang judul={j.judulUtama} labels={x.chartDistribusiUtama.labels} data={x.chartDistribusiUtama.data} warna={HIJAU} />
-                          <GrafikBatang judul="Sebaran unit induk (6 terbesar)" labels={singkatSemua(x.chartSebaranUnit.labels)} data={x.chartSebaranUnit.data} warna={EMAS} />
+                          <GrafikBatang judul="Sebaran unit induk (6 terbesar)" labels={singkatSemua(x.chartSebaranUnit.labels)} data={x.chartSebaranUnit.data} warna={EMAS} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, kunci: x.chartSebaranUnit.labels }} />
                           <GrafikBatang judul="Golongan" labels={x.chartGolongan.labels} data={x.chartGolongan.data} warna={HIJAU} />
                           <GrafikBatang judul="Pendidikan terakhir" labels={x.chartPendidikan.labels} data={x.chartPendidikan.data} warna={EMAS} />
                         </div>
@@ -191,5 +207,6 @@ export default async function RingkasanPage({
         }
       />
     </div>
+    </PenyediaPanelDetail>
   );
 }
