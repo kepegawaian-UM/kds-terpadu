@@ -374,11 +374,8 @@ async function dashboardKinerja(db: Db, tahun: number, jenisDihitung: string[] =
 
 export type DataDashboard = Awaited<ReturnType<typeof dataDashboard>>;
 
-export async function dataDashboard(
-  db: Db,
-  params: { bulan_pegawai?: Param; tahun_pegawai?: Param; tahun_kinerja?: Param },
-  sekarang: Date = new Date()
-) {
+/** Snapshot Nominatif terbaru, jumlah pegawai per jenis di dalamnya, dan jumlah pada bulan sebelumnya (null bila bulan itu tidak punya snapshot; tambahan Terpadu). */
+async function jumlahPerJenisTerbaru(db: Db) {
   const terbaru = await db.nominatifBulanan.findFirst({
     orderBy: [{ tahun: "desc" }, { bulan: "desc" }],
     select: { bulan: true, tahun: true },
@@ -390,7 +387,6 @@ export async function dataDashboard(
     for (const x of g) jumlahPerJenis[x.jenisPegawaiKode] = x._count._all;
   }
 
-  // Bulan sebelum snapshot terbaru (untuk selisih di kartu Ringkasan); null bila bulan itu tidak punya snapshot (tambahan Terpadu)
   let jumlahPerJenisSebelumnya: Record<string, number> | null = null;
   if (terbaru) {
     const [bs, ts] = bulanSebelum(terbaru.bulan, terbaru.tahun);
@@ -400,6 +396,58 @@ export async function dataDashboard(
       for (const x of g) jumlahPerJenisSebelumnya[x.jenisPegawaiKode] = x._count._all;
     }
   }
+  return { terbaru, jumlahPerJenis, jumlahPerJenisSebelumnya };
+}
+
+/** Bulan data Nominatif dan Absensi TERAKHIR yang masuk beserta waktu unggahnya (tambahan Terpadu; bukan status "bulan ini"). */
+export async function dataInfoTerakhir(db: Db) {
+  const urut = [{ tahun: "desc" as const }, { bulan: "desc" as const }, { id: "desc" as const }];
+  const pilih = { bulan: true, tahun: true, uploadBatch: { select: { diunggahPada: true } } } as const;
+  const [n, r] = await Promise.all([db.nominatifBulanan.findFirst({ orderBy: urut, select: pilih }), db.rekapKehadiranBulanan.findFirst({ orderBy: urut, select: pilih })]);
+  const info = (x: typeof n) => (x ? { bulan: x.bulan, tahun: x.tahun, diunggah: formatWaktuWib(x.uploadBatch.diunggahPada) } : null);
+  return { nominatifTerakhir: info(n), rekapTerakhir: info(r) };
+}
+
+/** Beranda Ringkasan: jumlah pegawai snapshot terbaru (dengan selisih bulan lalu) dan KPI Kinerja tahun itu (Dosen + Tendik). Tanpa grafik. */
+export async function dataBeranda(db: Db, sekarang: Date = new Date()) {
+  const { terbaru, jumlahPerJenis, jumlahPerJenisSebelumnya } = await jumlahPerJenisTerbaru(db);
+  const { tahunKinerja } = periodeDashboard({}, terbaru, sekarang);
+  const kinerja = await dashboardKinerja(db, tahunKinerja);
+  return { terbaru, jumlahPerJenis, jumlahPerJenisSebelumnya, tahunKinerja, kpiKinerja: kinerja.kpi };
+}
+
+/** Halaman Dashboard Pegawai: hanya yang dibutuhkan sisi Nominatif (tanpa menghitung Kinerja). */
+export async function dataDashboardPegawai(db: Db, params: { bulan_pegawai?: Param; tahun_pegawai?: Param }) {
+  const { terbaru, jumlahPerJenis, jumlahPerJenisSebelumnya } = await jumlahPerJenisTerbaru(db);
+  const { bulanPegawai, tahunPegawai } = periodeDashboard(params, terbaru);
+  return {
+    jumlahPerJenis,
+    jumlahPerJenisSebelumnya,
+    bulanTerbaru: terbaru?.bulan ?? null,
+    tahunTerbaru: terbaru?.tahun ?? null,
+    bulanPegawai,
+    tahunPegawai,
+    dashboardPegawai: bulanPegawai !== null && tahunPegawai !== null ? await dashboardPegawai(db, bulanPegawai, tahunPegawai) : null,
+  };
+}
+
+/** Halaman Dashboard Kinerja: hanya sisi Absensi (tanpa menghitung dashboard pegawai). */
+export async function dataDashboardKinerja(db: Db, params: { tahun_kinerja?: Param }, sekarang: Date = new Date()) {
+  const terbaru = await db.nominatifBulanan.findFirst({ orderBy: [{ tahun: "desc" }, { bulan: "desc" }], select: { bulan: true, tahun: true } });
+  const { tahunKinerja } = periodeDashboard(params, terbaru, sekarang);
+  return {
+    tahunKinerja,
+    dashboardKinerja: await dashboardKinerja(db, tahunKinerja),
+    kinerjaPerJenis: { DSN: await dashboardKinerja(db, tahunKinerja, ["DSN"]), TDK: await dashboardKinerja(db, tahunKinerja, ["TDK"]) },
+  };
+}
+
+export async function dataDashboard(
+  db: Db,
+  params: { bulan_pegawai?: Param; tahun_pegawai?: Param; tahun_kinerja?: Param },
+  sekarang: Date = new Date()
+) {
+  const { terbaru, jumlahPerJenis, jumlahPerJenisSebelumnya } = await jumlahPerJenisTerbaru(db);
 
   const [bulanIni, tahunIni] = bulanTahunSekarang(sekarang);
   const nominatifIni = await db.nominatifBulanan.findFirst({

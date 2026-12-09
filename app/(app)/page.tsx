@@ -1,219 +1,137 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
 
-import { GrafikBatang } from "@/components/dashboard/GrafikBatang";
-import { GrafikTren } from "@/components/dashboard/GrafikTren";
-import { Ikon, KartuKpi } from "@/components/dashboard/KartuKpi";
-import { KartuJenis, KartuKpiKlik, PenyediaPanelDetail } from "@/components/dashboard/PanelDetail";
-import type { JenisKinerja } from "@/lib/laporan/kinerjaDetail";
-import { saringanKpi } from "@/lib/laporan/ringkasanKpi";
-import { TabBertingkat, TabUtama } from "@/components/dashboard/TabDashboard";
-import { FormOtomatis } from "@/components/laporan/FormOtomatis";
+import { InfoData } from "@/components/dashboard/InfoData";
+import { Ikon } from "@/components/dashboard/KartuKpi";
 import { prisma } from "@/lib/db";
-import { dataDashboard } from "@/lib/laporan/dashboard";
-import { tahunNominatif } from "@/lib/laporan/nominatif";
-import { NAMA_BULAN, namaBulan } from "@/lib/laporan/periode";
-import { singkatSemua } from "@/lib/laporan/singkatUnit";
+import { dataBeranda, dataInfoTerakhir } from "@/lib/laporan/dashboard";
+import { ambilPerhatian } from "@/lib/laporan/perhatian";
+import { namaBulan } from "@/lib/laporan/periode";
+import { selisih } from "@/lib/laporan/selisih";
 
+type Sp = Record<string, string | string[] | undefined>;
 
-const HIJAU = "#1d443a";
-const EMAS = "#d1ab68";
-const MERAH = "#dc2626";
+/** Alamat lama `/?tab=kinerja|pegawai&...` (satu halaman dua tab) diarahkan ke halaman dashboard masing-masing, dengan filter yang sama. */
+function alihkanAlamatLama(sp: Sp) {
+  const teks = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : null);
+  if (sp.tab === "kinerja") redirect(teks("tahun_kinerja") ? `/dashboard/kinerja?tahun_kinerja=${encodeURIComponent(teks("tahun_kinerja")!)}` : "/dashboard/kinerja");
+  if (sp.tab === "pegawai") {
+    const q = new URLSearchParams();
+    if (teks("bulan_pegawai")) q.set("bulan_pegawai", teks("bulan_pegawai")!);
+    if (teks("tahun_pegawai")) q.set("tahun_pegawai", teks("tahun_pegawai")!);
+    redirect(q.size ? `/dashboard/pegawai?${q}` : "/dashboard/pegawai");
+  }
+}
 
-const JENIS = [
-  { kode: "DSN", label: "Dosen", judulUtama: "Jabatan fungsional", dimensiUtama: "jabatanDosen" },
-  { kode: "TDK", label: "Tendik", judulUtama: "Status kepegawaian", dimensiUtama: "status" },
-  { kode: "AKL", label: "Akademisi Luar UM", judulUtama: "Kategori akademisi luar", dimensiUtama: "kategori" },
-] as const;
+const angka = (n: number) => n.toLocaleString("id-ID");
 
-const kotak = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm";
-
-export default async function RingkasanPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = await searchParams;
-  const [d, daftarTahun] = await Promise.all([dataDashboard(prisma, sp), tahunNominatif(prisma)]);
-  const tahunPilihan = (t: number | null) => [...new Set([...daftarTahun, ...(t ? [t] : [])])].sort((a, b) => b - a);
-  const tabAwal = sp.tab === "kinerja" ? "kinerja" : "pegawai";
-  const kinerja = d.dashboardKinerja;
-
-  const infoData = (nama: string, x: { bulan: number; tahun: number; diunggah: string | null } | null) => (
-    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">
-      {nama}:{" "}
-      {x ? (
-        <>
-          <strong className="font-medium text-slate-800">
-            {namaBulan(x.bulan)} {x.tahun}
-          </strong>
-          {x.diunggah ? <> · diunggah {x.diunggah}</> : null}
-        </>
-      ) : (
-        "belum ada"
-      )}
-    </span>
-  );
-  const strip = [
-    { kode: "DSN", label: "Dosen", nilai: d.jumlahPerJenis.DSN, ikon: "school", redup: false },
-    { kode: "TDK", label: "Tendik", nilai: d.jumlahPerJenis.TDK, ikon: "briefcase", redup: false },
+export default async function RingkasanPage({ searchParams }: { searchParams: Promise<Sp> }) {
+  alihkanAlamatLama(await searchParams);
+  const [d, info, perhatian] = await Promise.all([dataBeranda(prisma), dataInfoTerakhir(prisma), ambilPerhatian(prisma)]);
+  const jenis = [
+    { kode: "DSN", label: "Dosen", ikon: "school", redup: false },
+    { kode: "TDK", label: "Tendik", ikon: "briefcase", redup: false },
     // Akademisi Luar di luar cakupan analisis tim: tetap ditampilkan tetapi redup
-    { kode: "AKL", label: "Akademisi Luar UM", nilai: d.jumlahPerJenis.AKL, ikon: "globe", redup: true },
+    { kode: "AKL", label: "Akademisi Luar UM", ikon: "globe", redup: true },
   ];
+  const kpi = (label: string) => d.kpiKinerja.find((k) => k.label === label);
 
   return (
-    <PenyediaPanelDetail>
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-slate-900">Ringkasan</h1>
         <div className="flex flex-wrap gap-2">
-          {infoData("Nominatif", d.nominatifTerakhir)}
-          {infoData("Absensi", d.rekapTerakhir)}
+          <InfoData nama="Nominatif" data={info.nominatifTerakhir} />
+          <InfoData nama="Absensi" data={info.rekapTerakhir} />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        {strip.map((k) =>
-          d.bulanTerbaru && d.tahunTerbaru ? (
-            <KartuJenis
-              key={k.kode}
-              label={k.label}
-              nilai={k.nilai}
-              sebelumnya={d.jumlahPerJenisSebelumnya ? (d.jumlahPerJenisSebelumnya[k.kode] ?? 0) : null}
-              ikon={k.ikon}
-              redup={k.redup}
-              jenis={k.kode}
-              bulan={d.bulanTerbaru}
-              tahun={d.tahunTerbaru}
-            />
-          ) : (
-            <div key={k.kode} className="flex items-center gap-3 px-4 py-3">
-              <span className={k.redup ? "text-slate-400" : "text-sidebar"}>
-                <Ikon nama={k.ikon} kelas="h-5 w-5" />
-              </span>
-              <div>
-                <div className="text-xs text-slate-500">{k.label}</div>
-                <div className={`text-xl font-semibold leading-tight ${k.redup ? "text-slate-500" : "text-sidebar"}`}>{k.nilai.toLocaleString("id-ID")}</div>
-              </div>
-            </div>
-          )
+      <section aria-label="Perlu perhatian" className="rounded-xl border border-slate-200 bg-white">
+        <h2 className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900">Perlu perhatian</h2>
+        {perhatian.length === 0 ? (
+          <p className="flex items-center gap-2 px-4 py-3 text-sm text-emerald-700">
+            <Ikon nama="check" kelas="h-4 w-4" /> Tidak ada yang menunggu.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {perhatian.map((p) => (
+              <li key={p.teks} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                <span className="flex items-center gap-2 text-slate-800">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${p.tingkat === "penting" ? "bg-amber-500" : "bg-slate-300"}`} aria-hidden="true" />
+                  {p.teks}
+                </span>
+                <Link href={p.href} className="shrink-0 text-blue-700 underline">
+                  {p.aksi}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
-      </div>
+      </section>
 
-      <TabUtama
-        tabAwal={tabAwal}
-        aksiPegawai={
-          d.bulanPegawai && d.tahunPegawai ? (
-            <FormOtomatis>
-              <input type="hidden" name="tab" value="pegawai" />
-              <input type="hidden" name="tahun_kinerja" value={d.tahunKinerja} />
-              <label className="flex items-center gap-1.5 text-sm text-slate-500">
-                Bulan
-                <select name="bulan_pegawai" defaultValue={d.bulanPegawai} className={kotak}>
-                  {NAMA_BULAN.slice(1).map((n, i) => (
-                    <option key={n} value={i + 1}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-1.5 text-sm text-slate-500">
-                Tahun
-                <select name="tahun_pegawai" defaultValue={d.tahunPegawai} className={kotak}>
-                  {tahunPilihan(d.tahunPegawai).map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </FormOtomatis>
-          ) : null
-        }
-        aksiKinerja={
-          <FormOtomatis>
-            <input type="hidden" name="tab" value="kinerja" />
-            {d.bulanPegawai && d.tahunPegawai && (
-              <>
-                <input type="hidden" name="bulan_pegawai" value={d.bulanPegawai} />
-                <input type="hidden" name="tahun_pegawai" value={d.tahunPegawai} />
-              </>
-            )}
-            <label className="flex items-center gap-1.5 text-sm text-slate-500">
-              Tahun
-              <select name="tahun_kinerja" defaultValue={d.tahunKinerja} className={kotak}>
-                {tahunPilihan(d.tahunKinerja).map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </FormOtomatis>
-        }
-        panelPegawai={
-          d.dashboardPegawai && d.bulanPegawai && d.tahunPegawai ? (
-            <div className="space-y-4">
-              <TabBertingkat
-                tab={JENIS.map((j) => {
-                  const x = d.dashboardPegawai![j.kode];
-                  return {
-                    kode: j.kode,
-                    label: j.label,
-                    isi: (
-                      <>
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                          {x.kpi.map((k) => {
-                            const sar = saringanKpi(j.kode, k, x.chartDistribusiUtama.labels);
-                            return sar ? <KartuKpiKlik key={k.label} kpi={k} saringan={sar} bulan={d.bulanPegawai!} tahun={d.tahunPegawai!} /> : <KartuKpi key={k.label} kpi={k} />;
-                          })}
-                        </div>
-                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                          <GrafikBatang judul={j.judulUtama} labels={x.chartDistribusiUtama.labels} data={x.chartDistribusiUtama.data} warna={HIJAU} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, dimensi: j.dimensiUtama }} />
-                          <GrafikBatang judul="Sebaran unit induk (6 terbesar)" labels={singkatSemua(x.chartSebaranUnit.labels)} data={x.chartSebaranUnit.data} warna={EMAS} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, dimensi: "unitInduk", kunci: x.chartSebaranUnit.labels }} />
-                          <GrafikBatang judul="Golongan" labels={x.chartGolongan.labels} data={x.chartGolongan.data} warna={HIJAU} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, dimensi: "golongan" }} />
-                          <GrafikBatang judul="Pendidikan terakhir" labels={x.chartPendidikan.labels} data={x.chartPendidikan.data} warna={EMAS} detail={{ jenis: j.kode, bulan: d.bulanPegawai!, tahun: d.tahunPegawai!, dimensi: "pendidikan" }} />
-                        </div>
-                      </>
-                    ),
-                  };
-                })}
-              />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Link href="/dashboard/pegawai" className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 hover:bg-slate-50">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Dashboard Pegawai</h2>
+              <div className="text-xs text-slate-500">{d.terbaru ? `${namaBulan(d.terbaru.bulan)} ${d.terbaru.tahun}` : "Belum ada Nominatif"}</div>
             </div>
-          ) : (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Belum ada snapshot Nominatif yang diupload.</div>
-          )
-        }
-        panelKinerja={
-          <div className="space-y-4">
-            <TabBertingkat
-              tab={[
-                { kode: "SEMUA", label: "Semua", k: kinerja },
-                { kode: "DSN", label: "Dosen", k: d.kinerjaPerJenis.DSN },
-                { kode: "TDK", label: "Tendik", k: d.kinerjaPerJenis.TDK },
-              ].map(({ kode, label, k }) => ({
-                kode,
-                label,
-                isi: (
-                  <>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                      {k.kpi.map((x) =>
-                        x.label === "Total TK setahun" ? (
-                          <KartuKpiKlik key={x.label} kpi={x} permintaan={{ tipe: "kinerja", jenis: kode as JenisKinerja, tahun: d.tahunKinerja, fokus: { tipe: "izin", kode: "TK" } }} />
-                        ) : (
-                          <KartuKpi key={x.label} kpi={x} />
-                        )
-                      )}
-                    </div>
-                    <GrafikBatang judul={`Total per kategori izin (tahun ${d.tahunKinerja})`} labels={k.chartKategoriIzin.labels} data={k.chartKategoriIzin.data} warna={HIJAU} tinggi={320} detailKinerja={{ jenis: kode as JenisKinerja, tahun: d.tahunKinerja, dimensi: "izin", kunci: k.chartKategoriIzin.labels.map((l) => k.chartTren.series.find((s) => s.label === l)?.kode ?? "") }} />
-                    <GrafikBatang judul="Unit dengan Tanpa Keterangan (TK) tertinggi" labels={singkatSemua(k.chartUnitTk.labels)} data={k.chartUnitTk.data} warna={MERAH} detailKinerja={{ jenis: kode as JenisKinerja, tahun: d.tahunKinerja, dimensi: "unit", kunci: k.chartUnitTk.labels }} />
-                    <GrafikTren bulanLabel={k.chartTren.bulanLabel} series={k.chartTren.series} detail={{ jenis: kode as JenisKinerja, tahun: d.tahunKinerja }} />
-                  </>
-                ),
-              }))}
-            />
+            <span className="text-slate-400 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
+              ›
+            </span>
           </div>
-        }
-      />
+          <div className="grid grid-cols-3 gap-3">
+            {jenis.map((j) => {
+              const nilai = d.jumlahPerJenis[j.kode] ?? 0;
+              const s = selisih(nilai, d.jumlahPerJenisSebelumnya ? (d.jumlahPerJenisSebelumnya[j.kode] ?? 0) : null);
+              return (
+                <div key={j.kode}>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <span className={j.redup ? "text-slate-400" : "text-sidebar"}>
+                      <Ikon nama={j.ikon} kelas="h-4 w-4" />
+                    </span>
+                    {j.label}
+                  </div>
+                  <div className={`text-xl font-semibold leading-tight ${j.redup ? "text-slate-500" : "text-sidebar"}`}>{angka(nilai)}</div>
+                  {s && <div className={`text-xs ${s.d === 0 ? "text-slate-400" : s.kelas}`}>{s.d === 0 ? "tetap" : s.teks.replace(" dari bulan lalu", "")}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </Link>
+
+        <Link href="/dashboard/kinerja" className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 hover:bg-slate-50">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Dashboard Kinerja</h2>
+              <div className="text-xs text-slate-500">Tahun {d.tahunKinerja} · Dosen + Tendik</div>
+            </div>
+            <span className="text-slate-400 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
+              ›
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: "Total TK setahun", k: kpi("Total TK setahun"), ikon: "alert-triangle" },
+              { label: "Rata-rata kehadiran", k: kpi("Rata-rata kehadiran"), ikon: "check" },
+              { label: "Kelengkapan upload", k: kpi("Kelengkapan upload"), ikon: "upload" },
+            ].map((x) => (
+              <div key={x.label}>
+                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <span className="text-sidebar">
+                    <Ikon nama={x.ikon} kelas="h-4 w-4" />
+                  </span>
+                  {x.label}
+                </div>
+                <div className="text-xl font-semibold leading-tight text-sidebar">
+                  {typeof x.k?.value === "number" ? angka(x.k.value) : (x.k?.value ?? "-")}
+                  {x.k?.suffix ?? ""}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Link>
+      </div>
     </div>
-    </PenyediaPanelDetail>
   );
 }

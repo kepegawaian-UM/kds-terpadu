@@ -6,6 +6,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { Ikon } from "@/components/dashboard/KartuKpi";
 import type { Kpi } from "@/lib/laporan/dashboard";
 import { detailKinerjaAksi, detailRingkasanAksi } from "@/app/(app)/ringkasanAksi";
+import { selisih } from "@/lib/laporan/selisih";
 import type { DetailKinerja } from "@/lib/laporan/kinerjaDetail";
 import { type DetailRingkasan, labelSaringan, type SaringanRingkasan } from "@/lib/laporan/ringkasanDetail";
 
@@ -15,11 +16,6 @@ type Keadaan = { jenis: "tutup" } | { jenis: "muat"; judul: string } | { jenis: 
 
 const angka = (n: number) => n.toLocaleString("id-ID");
 
-export function selisih(total: number, sebelumnya: number | null) {
-  if (sebelumnya === null) return null;
-  const d = total - sebelumnya;
-  return { d, teks: d === 0 ? "sama dengan bulan lalu" : `${d > 0 ? "▲" : "▼"} ${angka(Math.abs(d))} dari bulan lalu`, kelas: d === 0 ? "text-slate-500" : d > 0 ? "text-emerald-700" : "text-red-700" };
-}
 
 /** Penyedia + panel samping: klik kartu/batang meluncurkan ringkasan dan 10 pegawai pertama, dengan tombol ke daftar lengkap. */
 export function PenyediaPanelDetail({ children }: { children: ReactNode }) {

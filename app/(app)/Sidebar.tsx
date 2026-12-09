@@ -33,6 +33,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: "Nominatif",
     items: [
+      { href: "/dashboard/pegawai", label: "Dashboard Pegawai", ikon: IKON.grafik },
       { href: "/bersihkan", label: "Bersihkan Berkas", ikon: IKON.bersihkan },
       { href: "/standarisasi", label: "Standarisasi", ikon: IKON.standarisasi },
       { href: "/bandingkan", label: "Bandingkan Batch", ikon: IKON.bandingkan },
@@ -42,6 +43,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: "Absensi",
     items: [
+      { href: "/dashboard/kinerja", label: "Dashboard Kinerja", ikon: IKON.grafik },
       { href: "/rekap-kehadiran/upload", label: "Upload Absensi", ikon: IKON.unggah },
       { href: "/koreksi-rekap", label: "Koreksi Absensi", ikon: IKON.koreksi },
       { href: "/rekap-kehadiran/belum-upload", label: "Belum Ada Absensi", ikon: IKON.belum },

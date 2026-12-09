@@ -22,7 +22,8 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...r }: { href: string
 
 import { GrafikBatang } from "@/components/dashboard/GrafikBatang";
 import { GrafikTren } from "@/components/dashboard/GrafikTren";
-import { KartuJenis, PenyediaPanelDetail, selisih } from "@/components/dashboard/PanelDetail";
+import { KartuJenis, PenyediaPanelDetail } from "@/components/dashboard/PanelDetail";
+import { selisih } from "@/lib/laporan/selisih";
 
 afterEach(() => {
   cleanup();
