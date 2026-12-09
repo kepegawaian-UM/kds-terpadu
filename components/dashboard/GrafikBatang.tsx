@@ -3,6 +3,7 @@
 import Chart from "chart.js/auto";
 import { useEffect, useRef } from "react";
 
+import type { JenisKinerja } from "@/lib/laporan/kinerjaDetail";
 import { KATEGORI_LAINNYA, type SaringanRingkasan } from "@/lib/laporan/ringkasanDetail";
 
 import { useBukaDetail } from "./KonteksDetail";
@@ -25,6 +26,7 @@ export function GrafikBatang({
   warna,
   tinggi = 260,
   detail,
+  detailKinerja,
 }: {
   judul: string;
   labels: string[];
@@ -33,18 +35,22 @@ export function GrafikBatang({
   tinggi?: number;
   /** bila ada: klik batang membuka panel detail untuk jenis ini dengan pembatas `dimensi` = kunci[indeks] (atau label bila kunci tidak diberikan) */
   detail?: { jenis: string; bulan: number; tahun: number; dimensi: DimensiGrafik; kunci?: string[] };
+  /** Dashboard Kinerja: klik batang membuka panel pegawai penyumbangnya (unit induk dengan TK, atau kategori izin = kunci[indeks]) */
+  detailKinerja?: { jenis: JenisKinerja; tahun: number; dimensi: "unit" | "izin"; kunci?: string[] };
 }) {
   const kanvas = useRef<HTMLCanvasElement>(null);
   const buka = useBukaDetail();
   const bukaRef = useRef(buka);
   const detailRef = useRef(detail);
+  const kinerjaRef = useRef(detailKinerja);
   const labelRef = useRef(labels);
   useEffect(() => {
     bukaRef.current = buka;
     detailRef.current = detail;
+    kinerjaRef.current = detailKinerja;
     labelRef.current = labels;
   });
-  const bisaKlik = Boolean(detail && buka);
+  const bisaKlik = Boolean((detail || detailKinerja) && buka);
 
   useEffect(() => {
     if (!kanvas.current || labels.length === 0) return;
@@ -58,11 +64,19 @@ export function GrafikBatang({
         plugins: { legend: { display: false } },
         onHover: (e, aktif) => {
           const c = e.native?.target as HTMLElement | undefined;
-          if (c && detailRef.current) c.style.cursor = aktif.length ? "pointer" : "default";
+          if (c && (detailRef.current || kinerjaRef.current)) c.style.cursor = aktif.length ? "pointer" : "default";
         },
         onClick: (_e, aktif) => {
+          if (!bukaRef.current || aktif.length === 0) return;
+          const k = kinerjaRef.current;
+          if (k) {
+            const nilai = (k.kunci ?? labelRef.current)[aktif[0].index];
+            if (!nilai) return;
+            bukaRef.current({ tipe: "kinerja", jenis: k.jenis, tahun: k.tahun, fokus: k.dimensi === "unit" ? { tipe: "unit", unitInduk: nilai } : { tipe: "izin", kode: nilai } });
+            return;
+          }
           const d = detailRef.current;
-          if (!d || !bukaRef.current || aktif.length === 0) return;
+          if (!d) return;
           const nilai = (d.kunci ?? labelRef.current)[aktif[0].index];
           if (nilai) bukaRef.current({ saringan: saringanBatang(d.jenis, d.dimensi, nilai), bulan: d.bulan, tahun: d.tahun });
         },

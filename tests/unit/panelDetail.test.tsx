@@ -16,15 +16,18 @@ vi.mock("chart.js/auto", () => ({
   },
 }));
 const aksi = vi.hoisted(() => vi.fn());
-vi.mock("@/app/(app)/ringkasanAksi", () => ({ detailRingkasanAksi: aksi }));
+const aksiKinerja = vi.hoisted(() => vi.fn());
+vi.mock("@/app/(app)/ringkasanAksi", () => ({ detailRingkasanAksi: aksi, detailKinerjaAksi: aksiKinerja }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
 
 import { GrafikBatang } from "@/components/dashboard/GrafikBatang";
+import { GrafikTren } from "@/components/dashboard/GrafikTren";
 import { KartuJenis, PenyediaPanelDetail, selisih } from "@/components/dashboard/PanelDetail";
 
 afterEach(() => {
   cleanup();
   aksi.mockReset();
+  aksiKinerja.mockReset();
   instansi.length = 0;
 });
 
@@ -88,5 +91,27 @@ describe("panel detail Ringkasan", () => {
   it("grafik tanpa penyedia/detail tidak menampilkan petunjuk klik", () => {
     render(<GrafikBatang judul="Golongan" labels={["III/a"]} data={[1]} warna="#000" />);
     expect(screen.queryByText(/klik batang/)).toBeNull();
+  });
+
+  it("Kinerja: klik batang unit/izin dan titik tren membuka panel kinerja dengan fokus yang benar", async () => {
+    aksiKinerja.mockResolvedValue({
+      ok: true,
+      detail: { judul: "Fakultas Teknik · TK", periode: "Dosen + Tendik · 2026", total: 40, pegawaiBernilai: 5, rincian: [], contoh: [{ id: 3, nip: "900000000000000009", nama: "Budi", unit: "Dept B", jumlah: 12 }], urlDaftar: "/rekap-kehadiran/tahunan?tahun=2026", labelUrl: "Buka Absensi Tahunan" },
+    });
+    render(
+      <PenyediaPanelDetail>
+        <GrafikBatang judul="Unit TK" labels={["FT"]} data={[40]} warna="#000" detailKinerja={{ jenis: "SEMUA", tahun: 2026, dimensi: "unit", kunci: ["Fakultas Teknik"] }} />
+        <GrafikBatang judul="Izin" labels={["Sakit"]} data={[9]} warna="#000" detailKinerja={{ jenis: "DSN", tahun: 2026, dimensi: "izin", kunci: ["S"] }} />
+        <GrafikTren bulanLabel={["Januari", "Februari"]} series={[{ kode: "TK", label: "TK", data: [1, 2], default: true }]} detail={{ jenis: "TDK", tahun: 2026 }} />
+      </PenyediaPanelDetail>
+    );
+    instansi[0].config.options.onClick!({}, [{ index: 0 }]);
+    await waitFor(() => expect(aksiKinerja).toHaveBeenCalledWith({ tipe: "kinerja", jenis: "SEMUA", tahun: 2026, fokus: { tipe: "unit", unitInduk: "Fakultas Teknik" } }));
+    await waitFor(() => expect(screen.getByText("Budi")).toBeTruthy());
+    expect(screen.getByRole("link", { name: "Buka Absensi Tahunan" }).getAttribute("href")).toBe("/rekap-kehadiran/tahunan?tahun=2026");
+    instansi[1].config.options.onClick!({}, [{ index: 0 }]);
+    await waitFor(() => expect(aksiKinerja).toHaveBeenLastCalledWith({ tipe: "kinerja", jenis: "DSN", tahun: 2026, fokus: { tipe: "izin", kode: "S" } }));
+    (instansi[2].config.options as { onClick?: (e: unknown, a: { datasetIndex: number; index: number }[]) => void }).onClick!({}, [{ datasetIndex: 0, index: 1 }]);
+    await waitFor(() => expect(aksiKinerja).toHaveBeenLastCalledWith({ tipe: "kinerja", jenis: "TDK", tahun: 2026, fokus: { tipe: "tren", kode: "TK", bulan: 2 } }));
   });
 });

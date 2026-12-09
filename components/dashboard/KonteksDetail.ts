@@ -2,9 +2,12 @@
 
 import { createContext, useContext } from "react";
 
+import type { FokusKinerja, JenisKinerja } from "@/lib/laporan/kinerjaDetail";
 import type { SaringanRingkasan } from "@/lib/laporan/ringkasanDetail";
 
-export type PermintaanDetail = { saringan: SaringanRingkasan; bulan: number; tahun: number };
+export type PermintaanPegawai = { tipe?: "pegawai"; saringan: SaringanRingkasan; bulan: number; tahun: number };
+export type PermintaanKinerja = { tipe: "kinerja"; jenis: JenisKinerja; tahun: number; fokus: FokusKinerja };
+export type PermintaanDetail = PermintaanPegawai | PermintaanKinerja;
 
 export const KonteksDetail = createContext<((p: PermintaanDetail) => void) | null>(null);
 

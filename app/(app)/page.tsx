@@ -3,6 +3,7 @@ import { GrafikBatang } from "@/components/dashboard/GrafikBatang";
 import { GrafikTren } from "@/components/dashboard/GrafikTren";
 import { Ikon, KartuKpi } from "@/components/dashboard/KartuKpi";
 import { KartuJenis, KartuKpiKlik, PenyediaPanelDetail } from "@/components/dashboard/PanelDetail";
+import type { JenisKinerja } from "@/lib/laporan/kinerjaDetail";
 import { saringanKpi } from "@/lib/laporan/ringkasanKpi";
 import { TabBertingkat, TabUtama } from "@/components/dashboard/TabDashboard";
 import { FormOtomatis } from "@/components/laporan/FormOtomatis";
@@ -194,13 +195,17 @@ export default async function RingkasanPage({
                 isi: (
                   <>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                      {k.kpi.map((x) => (
-                        <KartuKpi key={x.label} kpi={x} />
-                      ))}
+                      {k.kpi.map((x) =>
+                        x.label === "Total TK setahun" ? (
+                          <KartuKpiKlik key={x.label} kpi={x} permintaan={{ tipe: "kinerja", jenis: kode as JenisKinerja, tahun: d.tahunKinerja, fokus: { tipe: "izin", kode: "TK" } }} />
+                        ) : (
+                          <KartuKpi key={x.label} kpi={x} />
+                        )
+                      )}
                     </div>
-                    <GrafikBatang judul={`Total per kategori izin (tahun ${d.tahunKinerja})`} labels={k.chartKategoriIzin.labels} data={k.chartKategoriIzin.data} warna={HIJAU} tinggi={320} />
-                    <GrafikBatang judul="Unit dengan Tanpa Keterangan (TK) tertinggi" labels={singkatSemua(k.chartUnitTk.labels)} data={k.chartUnitTk.data} warna={MERAH} />
-                    <GrafikTren bulanLabel={k.chartTren.bulanLabel} series={k.chartTren.series} />
+                    <GrafikBatang judul={`Total per kategori izin (tahun ${d.tahunKinerja})`} labels={k.chartKategoriIzin.labels} data={k.chartKategoriIzin.data} warna={HIJAU} tinggi={320} detailKinerja={{ jenis: kode as JenisKinerja, tahun: d.tahunKinerja, dimensi: "izin", kunci: k.chartKategoriIzin.labels.map((l) => k.chartTren.series.find((s) => s.label === l)?.kode ?? "") }} />
+                    <GrafikBatang judul="Unit dengan Tanpa Keterangan (TK) tertinggi" labels={singkatSemua(k.chartUnitTk.labels)} data={k.chartUnitTk.data} warna={MERAH} detailKinerja={{ jenis: kode as JenisKinerja, tahun: d.tahunKinerja, dimensi: "unit", kunci: k.chartUnitTk.labels }} />
+                    <GrafikTren bulanLabel={k.chartTren.bulanLabel} series={k.chartTren.series} detail={{ jenis: kode as JenisKinerja, tahun: d.tahunKinerja }} />
                   </>
                 ),
               }))}
