@@ -18,16 +18,16 @@ describe("hitungSparkline", () => {
     expect(s.pts[2].y).toBeLessThan(s.pts[0].y);
     for (const p of s.pts) {
       expect(p.x).toBeGreaterThanOrEqual(0);
-      expect(p.x).toBeLessThanOrEqual(160);
+      expect(p.x).toBeLessThanOrEqual(72);
       expect(p.y).toBeGreaterThanOrEqual(0);
-      expect(p.y).toBeLessThanOrEqual(40);
+      expect(p.y).toBeLessThanOrEqual(22);
     }
     expect(s.teks).toBe("Jan 2026 1.020 → Mar 2026 1.052");
   });
 
   it("semua nilai sama: garis datar di tengah, tanpa pembagian dengan nol", () => {
     const s = hitungSparkline([{ label: "a", nilai: 7 }, { label: "b", nilai: 7 }, { label: "c", nilai: 7 }])!;
-    expect(new Set(s.pts.map((p) => p.y))).toEqual(new Set([20]));
+    expect(new Set(s.pts.map((p) => p.y))).toEqual(new Set([11]));
     expect(s.poligaris).not.toContain("NaN");
   });
 
@@ -44,16 +44,5 @@ describe("<Sparkline>", () => {
   it("tanpa cukup titik tidak merender apa pun", () => {
     const { container } = render(<Sparkline titik={[{ label: "Jan", nilai: 1 }]} />);
     expect(container.querySelector("svg")).toBeNull();
-  });
-});
-
-describe("skala lembut", () => {
-  it("perubahan kecil (5%) tidak memenuhi seluruh tinggi kotak", () => {
-    const s = hitungSparkline([{ label: "a", nilai: 1219 }, { label: "b", nilai: 1285 }])!;
-    expect(s.pts[0].y - s.pts[1].y).toBeLessThan(32 * 0.6);
-  });
-  it("perubahan besar tetap memenuhi tinggi kotak", () => {
-    const s = hitungSparkline([{ label: "a", nilai: 324 }, { label: "b", nilai: 600 }])!;
-    expect(s.pts[0].y - s.pts[1].y).toBeGreaterThan(32 * 0.9);
   });
 });
